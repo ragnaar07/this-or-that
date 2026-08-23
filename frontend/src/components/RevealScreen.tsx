@@ -1,5 +1,6 @@
 import type { GameResult, RoundType } from '../types/game';
 import { TigerMascot } from './TigerMascot';
+import type { CSSProperties } from 'react';
 
 interface RevealScreenProps {
   result: GameResult;
@@ -29,6 +30,9 @@ export function RevealScreen({
   guestPredictionResult,
 }: RevealScreenProps) {
   const isMatch = result === 'MATCH';
+  const burstParticles = Array.from({ length: 16 }, (_, index) => (
+    <span key={index} style={{ '--particle-index': index } as CSSProperties} />
+  ));
 
   return (
     <div
@@ -38,6 +42,11 @@ export function RevealScreen({
       aria-label={isMatch ? 'Match! Both players chose the same option' : 'No match. Players chose different options'}
     >
       <div className="reveal-flash" aria-hidden="true" />
+      {isMatch && (
+        <div className="reveal-particle-burst" aria-hidden="true">
+          {burstParticles}
+        </div>
+      )}
 
       <div className="reveal-content">
         {/* Double Points Special Banner */}
@@ -90,10 +99,10 @@ export function RevealScreen({
         )}
 
         {/* The actual choices */}
-        <div className="reveal-choices">
-          <div className="reveal-choice">{hostChoice ?? '—'}</div>
-          <div className="reveal-dot">•</div>
-          <div className="reveal-choice">{guestChoice ?? '—'}</div>
+        <div className={`reveal-choices ${isMatch ? 'reveal-choices--collide' : 'reveal-choices--mismatch'}`}>
+          <div className="reveal-choice reveal-choice--host">{hostChoice ?? '—'}</div>
+          <div className="reveal-impact">{isMatch ? '⚡' : '•'}</div>
+          <div className="reveal-choice reveal-choice--guest">{guestChoice ?? '—'}</div>
         </div>
 
         {/* Prediction Outcome (If Prediction Round) */}

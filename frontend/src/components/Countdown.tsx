@@ -1,4 +1,5 @@
 import { useCountdown } from '../hooks/useCountdown';
+import type { CSSProperties } from 'react';
 
 interface CountdownProps {
   deadline: number | null;
@@ -9,6 +10,11 @@ interface CountdownProps {
 
 export function Countdown({ deadline, hasAnswered, timeLimit = 16, format = 'SITUATIONAL' }: CountdownProps) {
   const { secondsLeft, progress, isUrgent, isExpired } = useCountdown(deadline, timeLimit);
+  const radius = 28;
+  const circumference = 2 * Math.PI * radius;
+  const strokeOffset = circumference * (1 - progress);
+
+  const tone = isExpired ? 'expired' : isUrgent ? 'urgent' : progress <= 0.34 ? 'warning' : 'steady';
 
   let statusText = format === 'QUICK' ? '⚡ PICK ONE — FAST!' : '🧠 THINK & CHOOSE!';
   if (isExpired) {
@@ -18,17 +24,33 @@ export function Countdown({ deadline, hasAnswered, timeLimit = 16, format = 'SIT
   }
 
   return (
-    <div className="countdown-area" aria-label={`${secondsLeft} seconds remaining`}>
-      <div className="countdown-bar-track">
-        <div
-          className={`countdown-bar-fill${isUrgent ? ' urgent' : ''}${isExpired ? ' expired' : ''}`}
-          style={{ width: `${progress * 100}%` }}
-        />
-      </div>
-      <div className="countdown-row">
+    <div
+      className={`countdown-area countdown-area--ring countdown-area--${tone}`}
+      aria-label={`${secondsLeft} seconds remaining`}
+      style={{ '--countdown-progress': `${progress * 100}%` } as CSSProperties}
+    >
+      <div className="countdown-ring" aria-hidden="true">
+        <svg className="countdown-ring-svg" viewBox="0 0 72 72">
+          <circle
+            className="countdown-ring-track"
+            cx="36"
+            cy="36"
+            r={radius}
+          />
+          <circle
+            className="countdown-ring-progress"
+            cx="36"
+            cy="36"
+            r={radius}
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeOffset}
+          />
+        </svg>
         <span className={`countdown-number${isUrgent ? ' urgent' : ''}${isExpired ? ' expired' : ''}`}>
           {isExpired ? '0' : secondsLeft}
         </span>
+      </div>
+      <div className="countdown-copy">
         <span className="countdown-status">
           {statusText}
         </span>

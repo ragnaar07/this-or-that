@@ -201,13 +201,22 @@ export function SplitAnswerLayout({
             </span>
           )}
         </div>
-        {scenario && (
-          <div className={`split-answer-context ${scenarioSizeClass(scenario)}`}>
-            {scenario}
+        <div className="split-answer-question-card">
+          {countdown && (
+            <div className="split-answer-countdown split-answer-countdown--ring">
+              {countdown}
+            </div>
+          )}
+          <div className="split-answer-question-copy">
+            {scenario && (
+              <div className={`split-answer-context ${scenarioSizeClass(scenario)}`}>
+                {scenario}
+              </div>
+            )}
+            <div className="split-answer-prompt">{prompt}</div>
+            {predictionNotice}
           </div>
-        )}
-        <div className="split-answer-prompt">{prompt}</div>
-        {predictionNotice}
+        </div>
       </div>
 
       <div className="split-answer-score" aria-label={`${scoreLabel} matched`}>
@@ -244,12 +253,6 @@ export function SplitAnswerLayout({
           onSelect={handleSelect}
         />
       </div>
-
-      {countdown && (
-        <div className="split-answer-countdown">
-          {countdown}
-        </div>
-      )}
     </section>
   );
 }

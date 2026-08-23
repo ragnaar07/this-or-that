@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlayerSession, RoomState } from '../types/game';
 import { api } from '../services/api';
 import { usePolling } from '../hooks/usePolling';
@@ -12,6 +12,15 @@ interface LobbyProps {
 
 export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
   const [pollingConflictError, setPollingConflictError] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied'>('idle');
+  const [connectedRoom, setConnectedRoom] = useState<RoomState | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+  }, []);
 
   // Poll for guest joining — when status changes to PLAYING, enter game
   usePolling(
@@ -25,17 +34,47 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
       }
 
       setPollingConflictError(null);
-      if (res.room && res.room.status === 'PLAYING') {
-        onGameStart(res.room);
+      if (res.room && res.room.status === 'PLAYING' && transitionTimerRef.current === null) {
+        setConnectedRoom(res.room);
+        transitionTimerRef.current = window.setTimeout(() => {
+          onGameStart(res.room as RoomState);
+        }, 950);
       }
     },
     700,
-    !pollingConflictError
+    !pollingConflictError && transitionTimerRef.current === null
   );
 
   async function handleCancel() {
     await api.leaveRoom(session.roomCode, session.playerId, session.sessionId);
     onCancel();
+  }
+
+  function copyInviteFallback(url: string) {
+    const textarea = document.createElement('textarea');
+    textarea.value = url;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+  }
+
+  async function handleCopyInvite() {
+    const url = `${window.location.origin}?code=${session.roomCode}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        copyInviteFallback(url);
+      }
+    } catch {
+      copyInviteFallback(url);
+    }
+    setCopyStatus('copied');
+    window.setTimeout(() => setCopyStatus('idle'), 1800);
   }
 
   return (
@@ -74,12 +113,43 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
         {/* Lobby ticket */}
         <div className="lobby-ticket">
           <div className="ticket-label">YOUR ROOM</div>
-          <div className="ticket-code" aria-label={`Room code: ${session.roomCode.split('').join(' ')}`}>
+          <button
+            type="button"
+            className="ticket-code ticket-code--copy"
+            aria-label={`Copy room code: ${session.roomCode.split('').join(' ')}`}
+            onClick={handleCopyInvite}
+          >
             {session.roomCode}
+          </button>
+          <div className={`lobby-copy-toast ${copyStatus === 'copied' ? 'is-visible' : ''}`} role="status" aria-live="polite">
+            Invite copied
           </div>
+
+          <div className="lobby-player-slots" aria-live="polite">
+            <div className="lobby-player-slot lobby-player-slot--host is-connected">
+              <span className="lobby-player-avatar" aria-hidden="true">
+                {session.gender === 'female' ? '👩' : session.gender === 'male' ? '👨' : '⚡'}
+              </span>
+              <span className="lobby-player-slot-copy">
+                <strong>{session.playerName || 'Player 1'}</strong>
+                <small>HOST CONNECTED</small>
+              </span>
+            </div>
+
+            <div className={`lobby-player-slot lobby-player-slot--guest ${connectedRoom?.guestPlayerName ? 'is-connected is-joining' : ''}`}>
+              <span className="lobby-player-avatar" aria-hidden="true">
+                {connectedRoom?.guestGender === 'female' ? '👩' : connectedRoom?.guestGender === 'male' ? '👨' : '＋'}
+              </span>
+              <span className="lobby-player-slot-copy">
+                <strong>{connectedRoom?.guestPlayerName || 'Player 2'}</strong>
+                <small>{connectedRoom?.guestPlayerName ? 'JOINED. STARTING...' : 'WAITING TO JOIN'}</small>
+              </span>
+            </div>
+          </div>
+
           <div className="ticket-waiting">
-            <div className="ticket-dot" aria-hidden="true" />
-            WAITING FOR PLAYER 2…
+            <div className={`ticket-dot ${connectedRoom?.guestPlayerName ? 'ticket-dot--connected' : ''}`} aria-hidden="true" />
+            {connectedRoom?.guestPlayerName ? 'PLAYER 2 CONNECTED!' : 'WAITING FOR PLAYER 2…'}
           </div>
         </div>
 
@@ -87,14 +157,10 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
         <div className="lobby-actions">
           <button
             className="btn btn--pink lobby-action-btn"
-            onClick={() => {
-              const url = `${window.location.origin}?code=${session.roomCode}`;
-              navigator.clipboard.writeText(url);
-              alert(`Invite link copied to clipboard! Room code: ${session.roomCode}`);
-            }}
+            onClick={handleCopyInvite}
             id="copy-invite-link-btn"
           >
-            📋 COPY INVITE LINK
+            {copyStatus === 'copied' ? 'COPIED' : '📋 COPY INVITE LINK'}
           </button>
           <a
             className="btn btn--whatsapp lobby-action-btn"

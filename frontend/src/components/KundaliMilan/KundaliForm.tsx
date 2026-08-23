@@ -14,21 +14,76 @@ import {
 } from '../../utils/kundaliEngine';
 import { ErrorMessage } from '../ErrorMessage';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  KundaliActionRow,
+  KundaliStepDots,
+  KundaliSwipeSurface,
+  KundaliTouchTabs,
+  type KundaliTouchTabItem,
+} from './KundaliMobileUI';
 
 interface KundaliFormProps {
   onMatchCalculated: (report: KundaliMilanReport) => void;
 }
 
+type KundaliPersonId = 'p1' | 'p2';
+type KundaliPickerField = 'dob' | 'tob';
+
+interface KundaliPickerTarget {
+  person: KundaliPersonId;
+  field: KundaliPickerField;
+}
+
+const pickerYears = Array.from({ length: 91 }, (_, index) => 1940 + index);
+const pickerMonths = Array.from({ length: 12 }, (_, index) => index + 1);
+const pickerDays = Array.from({ length: 31 }, (_, index) => index + 1);
+const pickerHours = Array.from({ length: 24 }, (_, index) => index);
+const pickerMinutes = Array.from({ length: 12 }, (_, index) => index * 5);
+
+function pad2(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+function parseDateValue(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  return {
+    year: Number.isFinite(year) ? year : 1998,
+    month: Number.isFinite(month) ? month : 1,
+    day: Number.isFinite(day) ? day : 1,
+  };
+}
+
+function parseTimeValue(value: string) {
+  const [hour, minute] = value.split(':').map(Number);
+  return {
+    hour: Number.isFinite(hour) ? hour : 12,
+    minute: Number.isFinite(minute) ? minute : 0,
+  };
+}
+
+function formatDateLabel(value: string) {
+  const { year, month, day } = parseDateValue(value);
+  return `${pad2(day)}/${pad2(month)}/${year}`;
+}
+
+function formatTimeLabel(value: string) {
+  const { hour, minute } = parseTimeValue(value);
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const hour12 = hour % 12 || 12;
+  return `${pad2(hour12)}:${pad2(minute)} ${period}`;
+}
+
 export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
   const { t, lang } = useLanguage();
-  const [activePerson, setActivePerson] = useState<'p1' | 'p2'>('p1');
+  const [activePerson, setActivePerson] = useState<KundaliPersonId>('p1');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [activePicker, setActivePicker] = useState<KundaliPickerTarget | null>(null);
 
   // Person 1 State (Visitor / You)
-  const [p1Name, setP1Name] = useState(() => localStorage.getItem('km_p1_name') || localStorage.getItem('tt_player_name') || '');
+  const [p1Name, setP1Name] = useState(() => localStorage.getItem('km_p1_name') || '');
   const [p1Gender, setP1Gender] = useState<'male' | 'female' | 'other'>(() => {
-    const g = localStorage.getItem('km_p1_gender') || localStorage.getItem('tt_player_gender');
+    const g = localStorage.getItem('km_p1_gender');
     return g === 'male' || g === 'female' || g === 'other' ? g : 'male';
   });
   const [p1Dob, setP1Dob] = useState(() => localStorage.getItem('km_p1_dob') || '1998-05-15');
@@ -166,8 +221,92 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
     };
   }, [p2CityQuery]);
 
+  function handlePersonChange(nextPerson: KundaliPersonId) {
+    setError('');
+    setActivePerson(nextPerson);
+  }
+
+  function handleContinueToPartner() {
+    if (!p1Name.trim()) {
+      setError(lang === 'hi' ? 'कृपया पहले अपना नाम भरें' : 'Please enter your name first');
+      return;
+    }
+    handlePersonChange('p2');
+  }
+
+  const personTabs: KundaliTouchTabItem<KundaliPersonId>[] = [
+    {
+      id: 'p1',
+      buttonId: 'km-tab-person1',
+      icon: p1Gender === 'female' ? '👩' : p1Gender === 'male' ? '👨' : '⚡',
+      title: p1Name.trim() || (lang === 'hi' ? 'आप (Person 1)' : 'Person 1'),
+      subtitle: t.person1Subtitle,
+      tone: 'violet',
+    },
+    {
+      id: 'p2',
+      buttonId: 'km-tab-person2',
+      icon: p2Gender === 'female' ? '👩' : p2Gender === 'male' ? '👨' : '⚡',
+      title: p2Name.trim() || (lang === 'hi' ? 'पार्टनर' : 'Partner'),
+      subtitle: t.person2Subtitle,
+      tone: 'pink',
+    },
+  ];
+
+  const personSteps = [
+    { id: 'p1' as const, label: lang === 'hi' ? 'अपनी जन्म जानकारी' : 'Your birth details' },
+    { id: 'p2' as const, label: lang === 'hi' ? 'पार्टनर की जन्म जानकारी' : 'Partner birth details' },
+  ];
+
+  const isMatchReady =
+    p1Name.trim().length > 0 &&
+    p1Dob.trim().length > 0 &&
+    p1Tob.trim().length > 0 &&
+    p1CityQuery.trim().length > 0 &&
+    p2Name.trim().length > 0 &&
+    p2Dob.trim().length > 0 &&
+    p2Tob.trim().length > 0 &&
+    p2CityQuery.trim().length > 0;
+
+  const activePickerValue = activePicker
+    ? activePicker.person === 'p1'
+      ? activePicker.field === 'dob'
+        ? p1Dob
+        : p1Tob
+      : activePicker.field === 'dob'
+      ? p2Dob
+      : p2Tob
+    : '';
+
+  function setPickerValue(nextValue: string) {
+    if (!activePicker) return;
+
+    if (activePicker.person === 'p1' && activePicker.field === 'dob') setP1Dob(nextValue);
+    if (activePicker.person === 'p1' && activePicker.field === 'tob') setP1Tob(nextValue);
+    if (activePicker.person === 'p2' && activePicker.field === 'dob') setP2Dob(nextValue);
+    if (activePicker.person === 'p2' && activePicker.field === 'tob') setP2Tob(nextValue);
+  }
+
+  function updatePickerDate(part: 'year' | 'month' | 'day', next: number) {
+    const current = parseDateValue(activePickerValue);
+    const candidate = { ...current, [part]: next };
+    const maxDay = new Date(candidate.year, candidate.month, 0).getDate();
+    const day = Math.min(candidate.day, maxDay);
+    setPickerValue(`${candidate.year}-${pad2(candidate.month)}-${pad2(day)}`);
+  }
+
+  function updatePickerTime(part: 'hour' | 'minute', next: number) {
+    const current = parseTimeValue(activePickerValue);
+    const candidate = { ...current, [part]: next };
+    setPickerValue(`${pad2(candidate.hour)}:${pad2(candidate.minute)}`);
+  }
+
   function handleCalculate() {
     setError('');
+
+    if (!isMatchReady || loading) {
+      return;
+    }
 
     const name1 = p1Name.trim();
     const name2 = p2Name.trim();
@@ -254,38 +393,36 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
     }
   }
 
+  const pickerDateParts = parseDateValue(activePickerValue);
+  const pickerTimeParts = parseTimeValue(activePickerValue);
+  const pickerMaxDay = new Date(pickerDateParts.year, pickerDateParts.month, 0).getDate();
+
   return (
     <div className="kundali-form-container">
       {/* Top Person Switcher Pills */}
-      <div className="kundali-person-nav">
-        <button
-          type="button"
-          className={`kundali-person-pill ${activePerson === 'p1' ? 'active' : ''}`}
-          onClick={() => setActivePerson('p1')}
-          id="km-tab-person1"
-        >
-          <span className="pill-avatar">{p1Gender === 'female' ? '👩' : p1Gender === 'male' ? '👨' : '⚡'}</span>
-          <span className="pill-text">
-            <strong>{p1Name.trim() || (lang === 'hi' ? 'आप (Person 1)' : 'Person 1')}</strong>
-            <small>{t.person1Subtitle}</small>
-          </span>
-        </button>
+      <KundaliTouchTabs
+        items={personTabs}
+        activeId={activePerson}
+        onChange={handlePersonChange}
+        ariaLabel={lang === 'hi' ? 'कुंडली व्यक्ति चयन' : 'Kundali person selector'}
+        className="kundali-person-nav"
+        itemClassName="kundali-person-pill"
+        centerNode={<span className="kundali-nav-spark">❤️ ⚡</span>}
+      />
 
-        <div className="kundali-nav-spark">❤️ ⚡</div>
+      <KundaliStepDots
+        items={personSteps}
+        activeId={activePerson}
+        onChange={handlePersonChange}
+        ariaLabel={lang === 'hi' ? 'कुंडली फॉर्म चरण' : 'Kundali form steps'}
+      />
 
-        <button
-          type="button"
-          className={`kundali-person-pill ${activePerson === 'p2' ? 'active' : ''}`}
-          onClick={() => setActivePerson('p2')}
-          id="km-tab-person2"
-        >
-          <span className="pill-avatar">{p2Gender === 'female' ? '👩' : p2Gender === 'male' ? '👨' : '⚡'}</span>
-          <span className="pill-text">
-            <strong>{p2Name.trim() || (lang === 'hi' ? 'पार्टनर' : 'Partner')}</strong>
-            <small>{t.person2Subtitle}</small>
-          </span>
-        </button>
-      </div>
+      <KundaliSwipeSurface
+        className="kundali-player-swipe-stage"
+        ariaLabel={lang === 'hi' ? 'कुंडली जन्म विवरण पैनल' : 'Kundali birth details panel'}
+        onSwipeLeft={() => handlePersonChange('p2')}
+        onSwipeRight={() => handlePersonChange('p1')}
+      >
 
       {/* PERSON 1 FORM SECTION */}
       {activePerson === 'p1' && (
@@ -296,19 +433,19 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
           </div>
 
           <div className="input-group">
-            <div className="input-label-row">
-              <label className="input-label" htmlFor="km-p1-name">{t.p1NameLabel}</label>
+            <div className={`floating-field ${p1Name ? 'is-filled' : ''}`}>
+              <input
+                id="km-p1-name"
+                className="input-field floating-input"
+                type="text"
+                placeholder=" "
+                maxLength={30}
+                value={p1Name}
+                onChange={(e) => setP1Name(e.target.value)}
+                autoComplete="name"
+              />
+              <label className="floating-label" htmlFor="km-p1-name">{t.p1NameLabel}</label>
             </div>
-            <input
-              id="km-p1-name"
-              className="input-field"
-              type="text"
-              placeholder={lang === 'hi' ? 'उदा. राहुल शर्मा' : 'e.g. Rahul Sharma'}
-              maxLength={30}
-              value={p1Name}
-              onChange={(e) => setP1Name(e.target.value)}
-              autoComplete="name"
-            />
           </div>
 
           <div className="gender-selector-group">
@@ -343,52 +480,45 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
 
           <div className="kundali-grid-2">
             <div className="input-group">
-              <div className="input-label-row">
-                <label className="input-label" htmlFor="km-p1-dob">{t.dobLabel}</label>
+              <div className={`floating-field is-filled`}>
+                <button
+                  id="km-p1-dob"
+                  type="button"
+                  className="input-field floating-input kundali-picker-trigger"
+                  onClick={() => setActivePicker({ person: 'p1', field: 'dob' })}
+                  aria-haspopup="dialog"
+                >
+                  {formatDateLabel(p1Dob)}
+                </button>
+                <label className="floating-label" htmlFor="km-p1-dob">{t.dobLabel}</label>
               </div>
-              <input
-                id="km-p1-dob"
-                className="input-field"
-                type="date"
-                value={p1Dob}
-                max="2030-12-31"
-                min="1940-01-01"
-                onChange={(e) => setP1Dob(e.target.value)}
-              />
             </div>
 
             <div className="input-group">
-              <div className="input-label-row">
-                <label className="input-label" htmlFor="km-p1-tob">{t.tobLabel}</label>
-                <span className="input-hint">{t.tobHint}</span>
+              <div className={`floating-field is-filled`}>
+                <button
+                  id="km-p1-tob"
+                  type="button"
+                  className="input-field floating-input kundali-picker-trigger"
+                  onClick={() => setActivePicker({ person: 'p1', field: 'tob' })}
+                  aria-haspopup="dialog"
+                >
+                  {formatTimeLabel(p1Tob)}
+                </button>
+                <label className="floating-label" htmlFor="km-p1-tob">{t.tobLabel}</label>
               </div>
-              <input
-                id="km-p1-tob"
-                className="input-field"
-                type="time"
-                value={p1Tob}
-                onChange={(e) => setP1Tob(e.target.value)}
-              />
+              <span className="input-hint">{t.tobHint}</span>
             </div>
           </div>
 
           {/* Location with District & Tehsil Autocomplete + Click-Outside Auto-Dismiss */}
           <div className="input-group" style={{ position: 'relative' }} ref={p1LocationRef}>
-            <div className="input-label-row">
-              <label className="input-label" htmlFor="km-p1-city">
-                {lang === 'hi' ? '📍 जन्म स्थान (तहसील / ज़िला / शहर)' : '📍 Birth Location (Tehsil / District / City)'}
-              </label>
-              <span className="input-hint">
-                {p1Searching ? '⚡ Searching GPS...' : (lang === 'hi' ? 'टाइप करने पर सुझाव आएंगे' : 'Type 2+ letters')}
-              </span>
-            </div>
-
-            <div className="input-field-wrap-relative">
+            <div className={`input-field-wrap-relative floating-field ${p1CityQuery ? 'is-filled' : ''}`}>
               <input
                 id="km-p1-city"
-                className="input-field"
+                className="input-field floating-input"
                 type="text"
-                placeholder={lang === 'hi' ? 'तहसील या ज़िला खोजें जैसे मुज़फ़्फ़रनगर, रोहतक, ब्यावर, मेरठ...' : 'Type Tehsil, District e.g. Muzaffarnagar, Rohtak, Beawar...'}
+                placeholder=" "
                 value={p1CityQuery}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -401,6 +531,9 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
                 }}
                 autoComplete="off"
               />
+              <label className="floating-label" htmlFor="km-p1-city">
+                {lang === 'hi' ? '📍 जन्म स्थान' : '📍 Birth Location'}
+              </label>
 
               {p1CityQuery && (
                 <button
@@ -417,6 +550,9 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
                 </button>
               )}
             </div>
+            <span className="input-hint">
+              {p1Searching ? '⚡ Searching GPS...' : (lang === 'hi' ? 'तहसील / ज़िला / शहर लिखें' : 'Type Tehsil / District / City')}
+            </span>
 
             {p1ShowCityDropdown && p1CityResults.length > 0 && (
               <div className="kundali-city-dropdown">
@@ -465,22 +601,16 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn--outline"
-            onClick={() => {
-              if (!p1Name.trim()) {
-                setError(lang === 'hi' ? 'कृपया पहले अपना नाम भरें' : 'Please enter your name first');
-                return;
-              }
-              setError('');
-              setActivePerson('p2');
-            }}
-            style={{ marginTop: 8 }}
-            id="km-next-to-partner"
-          >
-            {t.continueToPartner} ({p2Name.trim() || (lang === 'hi' ? 'पार्टनर' : 'Person 2')})
-          </button>
+          <KundaliActionRow>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={handleContinueToPartner}
+              id="km-next-to-partner"
+            >
+              {t.continueToPartner} ({p2Name.trim() || (lang === 'hi' ? 'पार्टनर' : 'Person 2')})
+            </button>
+          </KundaliActionRow>
         </div>
       )}
 
@@ -493,19 +623,19 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
           </div>
 
           <div className="input-group">
-            <div className="input-label-row">
-              <label className="input-label" htmlFor="km-p2-name">{t.p2NameLabel}</label>
+            <div className={`floating-field ${p2Name ? 'is-filled' : ''}`}>
+              <input
+                id="km-p2-name"
+                className="input-field floating-input"
+                type="text"
+                placeholder=" "
+                maxLength={30}
+                value={p2Name}
+                onChange={(e) => setP2Name(e.target.value)}
+                autoComplete="name"
+              />
+              <label className="floating-label" htmlFor="km-p2-name">{t.p2NameLabel}</label>
             </div>
-            <input
-              id="km-p2-name"
-              className="input-field"
-              type="text"
-              placeholder={lang === 'hi' ? 'उदा. प्रिया शर्मा' : 'e.g. Priya Sharma'}
-              maxLength={30}
-              value={p2Name}
-              onChange={(e) => setP2Name(e.target.value)}
-              autoComplete="name"
-            />
           </div>
 
           <div className="gender-selector-group">
@@ -540,52 +670,45 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
 
           <div className="kundali-grid-2">
             <div className="input-group">
-              <div className="input-label-row">
-                <label className="input-label" htmlFor="km-p2-dob">{t.dobLabel}</label>
+              <div className="floating-field is-filled">
+                <button
+                  id="km-p2-dob"
+                  type="button"
+                  className="input-field floating-input kundali-picker-trigger"
+                  onClick={() => setActivePicker({ person: 'p2', field: 'dob' })}
+                  aria-haspopup="dialog"
+                >
+                  {formatDateLabel(p2Dob)}
+                </button>
+                <label className="floating-label" htmlFor="km-p2-dob">{t.dobLabel}</label>
               </div>
-              <input
-                id="km-p2-dob"
-                className="input-field"
-                type="date"
-                value={p2Dob}
-                max="2030-12-31"
-                min="1940-01-01"
-                onChange={(e) => setP2Dob(e.target.value)}
-              />
             </div>
 
             <div className="input-group">
-              <div className="input-label-row">
-                <label className="input-label" htmlFor="km-p2-tob">{t.tobLabel}</label>
-                <span className="input-hint">{t.tobHint}</span>
+              <div className="floating-field is-filled">
+                <button
+                  id="km-p2-tob"
+                  type="button"
+                  className="input-field floating-input kundali-picker-trigger"
+                  onClick={() => setActivePicker({ person: 'p2', field: 'tob' })}
+                  aria-haspopup="dialog"
+                >
+                  {formatTimeLabel(p2Tob)}
+                </button>
+                <label className="floating-label" htmlFor="km-p2-tob">{t.tobLabel}</label>
               </div>
-              <input
-                id="km-p2-tob"
-                className="input-field"
-                type="time"
-                value={p2Tob}
-                onChange={(e) => setP2Tob(e.target.value)}
-              />
+              <span className="input-hint">{t.tobHint}</span>
             </div>
           </div>
 
           {/* Location with District & Tehsil Autocomplete + Click-Outside Auto-Dismiss */}
           <div className="input-group" style={{ position: 'relative' }} ref={p2LocationRef}>
-            <div className="input-label-row">
-              <label className="input-label" htmlFor="km-p2-city">
-                {lang === 'hi' ? '📍 जन्म स्थान (तहसील / ज़िला / शहर)' : '📍 Birth Location (Tehsil / District / City)'}
-              </label>
-              <span className="input-hint">
-                {p2Searching ? '⚡ Searching GPS...' : (lang === 'hi' ? 'टाइप करने पर सुझाव आएंगे' : 'Type 2+ letters')}
-              </span>
-            </div>
-
-            <div className="input-field-wrap-relative">
+            <div className={`input-field-wrap-relative floating-field ${p2CityQuery ? 'is-filled' : ''}`}>
               <input
                 id="km-p2-city"
-                className="input-field"
+                className="input-field floating-input"
                 type="text"
-                placeholder={lang === 'hi' ? 'तहसील या ज़िला खोजें जैसे मुज़फ़्फ़रनगर, रोहतक, ब्यावर, मेरठ...' : 'Type Tehsil, District e.g. Muzaffarnagar, Rohtak, Beawar...'}
+                placeholder=" "
                 value={p2CityQuery}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -598,6 +721,9 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
                 }}
                 autoComplete="off"
               />
+              <label className="floating-label" htmlFor="km-p2-city">
+                {lang === 'hi' ? '📍 जन्म स्थान' : '📍 Birth Location'}
+              </label>
 
               {p2CityQuery && (
                 <button
@@ -614,6 +740,9 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
                 </button>
               )}
             </div>
+            <span className="input-hint">
+              {p2Searching ? '⚡ Searching GPS...' : (lang === 'hi' ? 'तहसील / ज़िला / शहर लिखें' : 'Type Tehsil / District / City')}
+            </span>
 
             {p2ShowCityDropdown && p2CityResults.length > 0 && (
               <div className="kundali-city-dropdown">
@@ -662,33 +791,155 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn--outline"
-            onClick={() => setActivePerson('p1')}
-            style={{ marginTop: 8 }}
-            id="km-back-to-p1"
-          >
-            {t.backToPerson1} ({p1Name.trim() || (lang === 'hi' ? 'आप' : 'You')})
-          </button>
+          <KundaliActionRow>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={() => handlePersonChange('p1')}
+              id="km-back-to-p1"
+            >
+              {t.backToPerson1} ({p1Name.trim() || (lang === 'hi' ? 'आप' : 'You')})
+            </button>
+          </KundaliActionRow>
         </div>
       )}
 
+      </KundaliSwipeSurface>
+
       {error && <ErrorMessage message={error} />}
 
-      <button
-        className="btn btn--pink btn--large kundali-calc-btn"
-        onClick={handleCalculate}
-        disabled={loading}
-        id="calculate-kundali-btn"
-        style={{ marginTop: 16 }}
-      >
-        {loading ? (
-          <span className="spinner" style={{ width: 22, height: 22, borderWidth: 2 }} />
-        ) : (
-          t.calcMatchBtn
-        )}
-      </button>
+      <KundaliActionRow className="kundali-action-row--primary">
+        <button
+          className={`btn btn--large kundali-calc-btn ${isMatchReady ? 'kundali-calc-btn--ready' : 'kundali-calc-btn--locked'}`}
+          onClick={handleCalculate}
+          disabled={loading || !isMatchReady}
+          aria-disabled={loading || !isMatchReady}
+          id="calculate-kundali-btn"
+        >
+          {loading ? (
+            <span className="spinner" style={{ width: 22, height: 22, borderWidth: 2 }} />
+          ) : (
+            t.calcMatchBtn
+          )}
+        </button>
+      </KundaliActionRow>
+
+      {activePicker && (
+        <div
+          className="kundali-picker-overlay"
+          role="presentation"
+          onClick={() => setActivePicker(null)}
+        >
+          <div
+            className="kundali-picker-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kundali-picker-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="kundali-picker-handle" />
+            <div className="kundali-picker-header">
+              <div>
+                <span className="kundali-picker-eyebrow">
+                  {activePicker.person === 'p1' ? 'Person 1' : 'Person 2'}
+                </span>
+                <h4 id="kundali-picker-title">
+                  {activePicker.field === 'dob' ? t.dobLabel : t.tobLabel}
+                </h4>
+              </div>
+              <button
+                type="button"
+                className="kundali-picker-close"
+                onClick={() => setActivePicker(null)}
+                aria-label="Close picker"
+              >
+                ✕
+              </button>
+            </div>
+
+            {activePicker.field === 'dob' ? (
+              <div className="kundali-picker-grid kundali-picker-grid--date">
+                <label className="kundali-picker-field">
+                  <span>Day</span>
+                  <select
+                    value={pickerDateParts.day}
+                    onChange={(event) => updatePickerDate('day', Number(event.target.value))}
+                  >
+                    {pickerDays.map((day) => (
+                      <option key={day} value={day} disabled={day > pickerMaxDay}>
+                        {pad2(day)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="kundali-picker-field">
+                  <span>Month</span>
+                  <select
+                    value={pickerDateParts.month}
+                    onChange={(event) => updatePickerDate('month', Number(event.target.value))}
+                  >
+                    {pickerMonths.map((month) => (
+                      <option key={month} value={month}>
+                        {pad2(month)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="kundali-picker-field">
+                  <span>Year</span>
+                  <select
+                    value={pickerDateParts.year}
+                    onChange={(event) => updatePickerDate('year', Number(event.target.value))}
+                  >
+                    {pickerYears.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <div className="kundali-picker-grid kundali-picker-grid--time">
+                <label className="kundali-picker-field">
+                  <span>Hour</span>
+                  <select
+                    value={pickerTimeParts.hour}
+                    onChange={(event) => updatePickerTime('hour', Number(event.target.value))}
+                  >
+                    {pickerHours.map((hour) => (
+                      <option key={hour} value={hour}>
+                        {pad2(hour)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="kundali-picker-field">
+                  <span>Minute</span>
+                  <select
+                    value={pickerTimeParts.minute}
+                    onChange={(event) => updatePickerTime('minute', Number(event.target.value))}
+                  >
+                    {pickerMinutes.map((minute) => (
+                      <option key={minute} value={minute}>
+                        {pad2(minute)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn btn--gold kundali-picker-done"
+              onClick={() => setActivePicker(null)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="kundali-footer-badge">
         <span>🪐 Exact District & Tehsil GPS Coordinates • 100% Astronomical Sidereal Lahiri Ayanamsa</span>

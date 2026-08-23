@@ -1,5 +1,4 @@
-import { useState, useId, useEffect } from 'react';
-import { TigerMascot } from '../components/TigerMascot';
+import { useEffect, useId, useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { Footer } from '../components/Footer';
 import { KundaliForm } from '../components/KundaliMilan/KundaliForm';
@@ -7,7 +6,8 @@ import { KundaliResultView } from '../components/KundaliMilan/KundaliResultView'
 import { VedicAshtakootMandala } from '../components/KundaliMilan/VedicAshtakootMandala';
 import { MindSyncWaveVisual } from '../components/KundaliMilan/MindSyncWaveVisual';
 import { AstroTatvaGrid } from '../components/KundaliMilan/AstroTatvaGrid';
-import { LokiMultiverseTimeline } from '../components/KundaliMilan/LokiMultiverseTimeline';
+import { SynqLogo } from '../components/SynqLogo';
+import { TigerMascot } from '../components/TigerMascot';
 import { useLanguage } from '../context/LanguageContext';
 import type { KundaliMilanReport } from '../utils/kundaliEngine';
 import { api } from '../services/api';
@@ -20,30 +20,25 @@ interface HomeProps {
   onOpenHowToPlay: () => void;
 }
 
+type HomeFlow = 'entry' | 'game' | 'kundali';
+
+function getInitialRoomCode() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return (params.get('code') || params.get('room') || '').toUpperCase().slice(0, 4);
+  } catch {
+    return '';
+  }
+}
+
 export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }: HomeProps) {
   const { t, lang } = useLanguage();
+  const initialRoomCode = getInitialRoomCode();
 
-  const [activeTab, setActiveTab] = useState<'create' | 'join'>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('code') || params.get('room')) {
-        return 'join';
-      }
-    } catch {}
-    return 'create';
-  });
-
+  const [flow, setFlow] = useState<HomeFlow>(initialRoomCode ? 'game' : 'entry');
+  const [activeTab, setActiveTab] = useState<'create' | 'join'>(initialRoomCode ? 'join' : 'create');
   const [kundaliReport, setKundaliReport] = useState<KundaliMilanReport | null>(null);
-
-  const [roomCode, setRoomCode] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return (params.get('code') || params.get('room') || '').toUpperCase().slice(0, 4);
-    } catch {
-      return '';
-    }
-  });
-
+  const [roomCode, setRoomCode] = useState(initialRoomCode);
   const [playerName, setPlayerName] = useState(() => {
     try {
       return localStorage.getItem('tt_player_name') || '';
@@ -51,7 +46,6 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
       return '';
     }
   });
-
   const [gender, setGender] = useState<Gender>(() => {
     try {
       const g = localStorage.getItem('tt_player_gender');
@@ -60,24 +54,21 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
       return 'male';
     }
   });
-
-  const deepPsychology = true;
   const [error, setError] = useState('');
   const [loading, setLoading] = useState<'create' | 'join' | null>(null);
 
   const createNameId = useId();
   const joinNameId = useId();
   const codeId = useId();
+  const deepPsychology = true;
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const c = params.get('code') || params.get('room');
-      if (c) {
-        setRoomCode(c.toUpperCase().slice(0, 4));
-        setActiveTab('join');
-      }
-    } catch {}
+    const code = getInitialRoomCode();
+    if (code) {
+      setRoomCode(code);
+      setActiveTab('join');
+      setFlow('game');
+    }
   }, []);
 
   function savePreferences(name: string, gen: Gender) {
@@ -85,6 +76,21 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
       localStorage.setItem('tt_player_name', name);
       localStorage.setItem('tt_player_gender', gen);
     } catch {}
+  }
+
+  function openGameFlow() {
+    setFlow('game');
+    setError('');
+  }
+
+  function openKundaliFlow() {
+    setFlow('kundali');
+    setError('');
+  }
+
+  function backToEntry() {
+    setFlow('entry');
+    setError('');
   }
 
   async function handleCreate() {
@@ -162,8 +168,10 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
   async function handleShareApp() {
     const url = window.location.origin;
     const payload = {
-      title: 'SYNQ — THIS ⚡ THAT & Kundali Milan',
-      text: lang === 'hi' ? 'मेरे साथ SYNQ पर THIS ⚡ THAT खेलें और कुंडली मिलान चेक करें!' : 'Play THIS ⚡ THAT and check your Kundali compatibility with me on SYNQ!',
+      title: 'SYNQ - THIS THAT & Kundali Milan',
+      text: lang === 'hi'
+        ? 'मेरे साथ SYNQ पर THIS THAT खेलें और कुंडली मिलान चेक करें!'
+        : 'Play THIS THAT and check your Kundali compatibility with me on SYNQ!',
       url,
     };
 
@@ -176,42 +184,52 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
       }
     }
 
-    await navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {}
   }
 
-  function scrollToKundali() {
-    const el = document.getElementById('home-kundali-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+  if (flow === 'entry') {
+    return (
+      <main className="home-entry-screen" aria-label="SYNQ home">
+        <header className="home-entry-header">
+          <SynqLogo size="sm" showText={true} />
+        </header>
+
+        <section className="home-entry-card-stack" aria-label="Choose mode">
+          <button
+            type="button"
+            className="home-entry-mode-card home-entry-mode-card--game"
+            onClick={openGameFlow}
+            id="home-enter-game"
+          >
+            This or That
+          </button>
+          <button
+            type="button"
+            className="home-entry-mode-card home-entry-mode-card--kundali"
+            onClick={openKundaliFlow}
+            id="home-enter-kundli"
+          >
+            Kundli
+          </button>
+        </section>
+      </main>
+    );
   }
 
   return (
-    <div className="app-wrapper app-wrapper--home">
-      <div className="home-super-container">
+    <div className="app-wrapper app-wrapper--home app-wrapper--home-flow">
+      <div className="home-super-container home-flow-container">
+        <header className="home-flow-header">
+          <button type="button" className="home-flow-back-btn" onClick={backToEntry}>
+            {lang === 'hi' ? '← मोड चुनें' : '← Choose Mode'}
+          </button>
+          <SynqLogo size="sm" showText={true} />
+        </header>
 
-        {/* Global Distinction Top Banner */}
-        <div className="home-dual-feature-banner">
-          <div className="banner-badge-left">
-            <span className="badge-spark">⚡</span>
-            <span><strong>{lang === 'hi' ? 'मोड 1:' : 'Mode 1:'}</strong> {lang === 'hi' ? 'रियल-टाइम इंस्टिंक्ट गेम' : 'Real-time Instinct Game'}</span>
-          </div>
-          <span className="banner-badge-divider">•</span>
-          <div className="banner-badge-right">
-            <span className="badge-spark">🪐</span>
-            <span><strong>{lang === 'hi' ? 'मोड 2:' : 'Mode 2:'}</strong> {lang === 'hi' ? '36-गुण वैदिक कुंडली मिलान' : '36-Gun Kundali & Matchmaking'}</span>
-          </div>
-        </div>
-        
-        {/* Main Dual-Column Side-by-Side Grid */}
-        <div className="home-split-grid">
-          
-          {/* ============================================================
-              LEFT PANEL: THIS ⚡ THAT INSTINCT MULTIPLAYER GAME
-              ============================================================ */}
-          <div className="home-game-panel">
-            
-            {/* Mode 1 Header */}
+        {flow === 'game' && (
+          <section className="home-game-panel" aria-label="This or That game setup">
             <div className="panel-mode-header panel-mode-header--game">
               <div className="panel-mode-pill">
                 <span className="mode-pill-icon">🎮</span>
@@ -221,10 +239,8 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
               <p className="panel-mode-subtitle">{t.mode1Sub}</p>
             </div>
 
-            {/* Visual: Neural Telepathy & MindSync Wave */}
             <MindSyncWaveVisual />
 
-            {/* 3D Tiger Mascot — Living Character */}
             <TigerMascot
               mode="homepage"
               interactive={true}
@@ -232,7 +248,6 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
             />
 
             <div className="card home-game-card">
-              {/* Segmented Mode Switcher */}
               <div className="home-mode-tabs" role="tablist">
                 <button
                   type="button"
@@ -256,7 +271,6 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                 </button>
               </div>
 
-              {/* TAB 1: CREATE ROOM */}
               {activeTab === 'create' && (
                 <div className="home-tab-pane">
                   <div className="input-group">
@@ -280,7 +294,6 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                     />
                   </div>
 
-                  {/* Gender Selector Chips */}
                   <div className="gender-selector-group">
                     <div className="gender-label">{t.genderLabel}</div>
                     <div className="gender-chips">
@@ -311,14 +324,12 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                     </div>
                   </div>
 
-                  {/* Create room button */}
                   <button
                     className="btn btn--pink"
                     onClick={handleCreate}
                     disabled={loading !== null}
                     id="create-room-btn"
                     aria-label="Create a new game room"
-                    style={{ marginTop: 12 }}
                   >
                     {loading === 'create' ? (
                       <span className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />
@@ -329,7 +340,6 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                 </div>
               )}
 
-              {/* TAB 2: JOIN ROOM */}
               {activeTab === 'join' && (
                 <div className="home-tab-pane">
                   <div className="input-group">
@@ -376,7 +386,6 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                     />
                   </div>
 
-                  {/* Gender Selector Chips */}
                   <div className="gender-selector-group">
                     <div className="gender-label">{t.genderLabel}</div>
                     <div className="gender-chips">
@@ -407,14 +416,12 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                     </div>
                   </div>
 
-                  {/* Join room button */}
                   <button
                     className="btn btn--violet"
                     onClick={handleJoin}
                     disabled={loading !== null}
                     id="join-room-btn"
                     aria-label="Join existing game room"
-                    style={{ marginTop: 12 }}
                   >
                     {loading === 'join' ? (
                       <span className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />
@@ -425,34 +432,13 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                 </div>
               )}
 
-              {/* Inline error */}
               {error && <ErrorMessage message={error} />}
             </div>
+          </section>
+        )}
 
-            {/* Quick Link to Kundali Milan for Mobile */}
-            <div className="home-mobile-kundali-jump">
-              <button
-                type="button"
-                className="btn-kundali-jump"
-                onClick={scrollToKundali}
-              >
-                <span>🪐 {lang === 'hi' ? 'कुंडली मैचमेकर पर जाएं' : 'Explore Kundali & Astro Matchmaker'}</span>
-                <span className="jump-arrow">↓</span>
-              </button>
-            </div>
-          </div>
-
-          {/* ============================================================
-              CENTER: LOKI SACRED TIMELINE & MULTIVERSE NEXUS CONNECTOR
-              ============================================================ */}
-          <LokiMultiverseTimeline />
-
-          {/* ============================================================
-              RIGHT PANEL: DEDICATED KUNDALI & ASTRO MATCHMAKER
-              ============================================================ */}
-          <div className="home-kundali-panel" id="home-kundali-section">
-            
-            {/* Mode 2 Header */}
+        {flow === 'kundali' && (
+          <section className="home-kundali-panel" aria-label="Kundli matching">
             <div className="panel-mode-header panel-mode-header--kundali">
               <div className="panel-mode-pill panel-mode-pill--gold">
                 <span className="mode-pill-icon">🪐</span>
@@ -462,13 +448,9 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
               <p className="panel-mode-subtitle">{t.mode2Sub}</p>
             </div>
 
-            {/* Visual 1: Luxury Vedic Ashtakoot 36-Gun Mandala */}
             <VedicAshtakootMandala />
-
-            {/* Visual 2: 4 Vedic Tatvas & Elemental Compatibility Grid */}
             <AstroTatvaGrid />
 
-            {/* Dedicated Kundali Milan Form / Result Card */}
             <div className="card home-kundali-card">
               <div className="kundali-card-top-title">
                 <div className="title-with-pill">
@@ -486,24 +468,21 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
                   onReset={() => setKundaliReport(null)}
                   onStartGame={() => {
                     setKundaliReport(null);
+                    openGameFlow();
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                 />
               )}
             </div>
+          </section>
+        )}
 
-          </div>
-
-        </div>
-
-        {/* Global Professional Footer */}
         <Footer
           onOpenHowToPlay={onOpenHowToPlay}
           onOpenAbout={onOpenAbout}
-          onOpenKundali={scrollToKundali}
+          onOpenKundali={openKundaliFlow}
           onShareApp={handleShareApp}
         />
-
       </div>
     </div>
   );

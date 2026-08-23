@@ -109,6 +109,7 @@ function AnimatedCompatibilityScore({ value }: AnimatedCompatibilityScoreProps) 
     <div
       ref={scoreRef}
       className={`result-match-pill result-match-pill--animated${payoff === 'shake' ? ' result-match-pill--low-shake' : ''}`}
+      style={{ '--score-progress': `${displayValue}%` } as CSSProperties}
       aria-label={`${value}% compatibility`}
     >
       {payoff === 'confetti' && (
@@ -193,6 +194,7 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
   const completed = report ? report.completedQuestions : room.total;
   const totalQuestions = report ? report.totalQuestions : room.totalRounds;
   const matches = room.matches;
+  const roundRecapItems = room.history || [];
 
   // Suspenseful auto-advance reveal timer
   useEffect(() => {
@@ -469,6 +471,19 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
                   <div className="result-score-sub">
                     <strong>{completed} ROUNDS PLAYED</strong> • <strong>{matches} MATCHES</strong> • <strong>{matchPct}% COMPATIBILITY</strong>
                   </div>
+                  {roundRecapItems.length > 0 && (
+                    <div className="result-round-recap-strip" aria-label="Round by round result recap">
+                      {roundRecapItems.map((round) => (
+                        <span
+                          key={round.roundNumber}
+                          className={`result-round-dot ${round.result === 'MATCH' ? 'result-round-dot--match' : 'result-round-dot--miss'}`}
+                          title={`Round ${round.roundNumber}: ${round.result === 'MATCH' ? 'Match' : 'No match'}`}
+                        >
+                          {round.roundNumber}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

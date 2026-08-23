@@ -1,5 +1,12 @@
 import { useState } from 'react';
 import type { KundaliMilanReport, KootaResult } from '../../utils/kundaliEngine';
+import {
+  KundaliActionRow,
+  KundaliStepDots,
+  KundaliSwipeSurface,
+  KundaliTouchTabs,
+  type KundaliTouchTabItem,
+} from './KundaliMobileUI';
 
 interface KundaliResultViewProps {
   report: KundaliMilanReport;
@@ -7,11 +14,45 @@ interface KundaliResultViewProps {
   onStartGame?: () => void;
 }
 
+type KundaliReportTabId = 'kootas' | 'swabhav' | 'similarities' | 'planets' | 'doshas';
+
 export function KundaliResultView({ report, onReset, onStartGame }: KundaliResultViewProps) {
-  const [activeTab, setActiveTab] = useState<'kootas' | 'swabhav' | 'similarities' | 'planets' | 'doshas'>('kootas');
+  const [activeTab, setActiveTab] = useState<KundaliReportTabId>('kootas');
   const [copied, setCopied] = useState(false);
 
   const { person1, person2, totalGunas, matchPercentage, verdictTitle, verdictSubtitle, kootas, swabhavComparison, similarities, differences, planetarySynergy, doshaAnalysis, relationshipAdvice } = report;
+  const doshaWarnings = [
+    { id: 'mangal', icon: '🔴', label: 'Mangal', text: doshaAnalysis.manglikCheck },
+    { id: 'nadi', icon: '🧬', label: 'Nadi', text: doshaAnalysis.nadiDosha },
+    { id: 'bhakoot', icon: '💰', label: 'Bhakoot', text: doshaAnalysis.bhakootDosha },
+  ];
+
+  const reportTabs: KundaliTouchTabItem<KundaliReportTabId>[] = [
+    { id: 'kootas', buttonId: 'km-tab-kootas', icon: '📊', title: '8 Kootas', subtitle: '36 Gun', tone: 'violet' },
+    { id: 'swabhav', buttonId: 'km-tab-swabhav', icon: '🧘', title: 'Swabhav', subtitle: 'Nature', tone: 'pink' },
+    { id: 'similarities', buttonId: 'km-tab-similarities', icon: '🤝', title: 'Similarities', subtitle: 'Sync', tone: 'game' },
+    { id: 'planets', buttonId: 'km-tab-planets', icon: '🪐', title: 'Planets', subtitle: 'Data', tone: 'gold' },
+    { id: 'doshas', buttonId: 'km-tab-doshas', icon: '🛡️', title: 'Dosha', subtitle: 'Advice', tone: 'kundali' },
+  ];
+
+  const reportSteps = reportTabs.map((tab) => ({
+    id: tab.id,
+    label: `${tab.title} ${tab.subtitle ?? ''}`.trim(),
+  }));
+
+  const activeTabIndex = reportTabs.findIndex((tab) => tab.id === activeTab);
+
+  function handleResultTabChange(nextTab: KundaliReportTabId) {
+    setActiveTab(nextTab);
+  }
+
+  function shiftResultTab(delta: number) {
+    const nextIndex = Math.max(0, Math.min(reportTabs.length - 1, activeTabIndex + delta));
+    const nextTab = reportTabs[nextIndex];
+    if (nextTab && nextTab.id !== activeTab) {
+      setActiveTab(nextTab.id);
+    }
+  }
 
   async function handleShare() {
     const text = `🪐 SYNQ Kundali Milan Report for ${person1.name} & ${person2.name}:\n` +
@@ -98,48 +139,28 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="kundali-result-tabs" role="tablist">
-        <button
-          type="button"
-          className={`kundali-result-tab ${activeTab === 'kootas' ? 'active' : ''}`}
-          onClick={() => setActiveTab('kootas')}
-          id="km-tab-kootas"
-        >
-          📊 8 KOOTAS (36 GUN)
-        </button>
-        <button
-          type="button"
-          className={`kundali-result-tab ${activeTab === 'swabhav' ? 'active' : ''}`}
-          onClick={() => setActiveTab('swabhav')}
-          id="km-tab-swabhav"
-        >
-          🧘 SWABHAV (NATURE)
-        </button>
-        <button
-          type="button"
-          className={`kundali-result-tab ${activeTab === 'similarities' ? 'active' : ''}`}
-          onClick={() => setActiveTab('similarities')}
-          id="km-tab-similarities"
-        >
-          🤝 SIMILARITIES
-        </button>
-        <button
-          type="button"
-          className={`kundali-result-tab ${activeTab === 'planets' ? 'active' : ''}`}
-          onClick={() => setActiveTab('planets')}
-          id="km-tab-planets"
-        >
-          🪐 PLANETARY DATA
-        </button>
-        <button
-          type="button"
-          className={`kundali-result-tab ${activeTab === 'doshas' ? 'active' : ''}`}
-          onClick={() => setActiveTab('doshas')}
-          id="km-tab-doshas"
-        >
-          🛡️ DOSHA & ADVICE
-        </button>
-      </div>
+      <KundaliTouchTabs
+        items={reportTabs}
+        activeId={activeTab}
+        onChange={handleResultTabChange}
+        ariaLabel="Kundali report sections"
+        className="kundali-result-tabs"
+        itemClassName="kundali-result-tab"
+      />
+
+      <KundaliStepDots
+        items={reportSteps}
+        activeId={activeTab}
+        onChange={handleResultTabChange}
+        ariaLabel="Kundali report section steps"
+      />
+
+      <KundaliSwipeSurface
+        className="kundali-report-swipe-stage"
+        ariaLabel="Kundali report details"
+        onSwipeLeft={() => shiftResultTab(1)}
+        onSwipeRight={() => shiftResultTab(-1)}
+      >
 
       {/* ============================================================
           TAB 1: ASHTAKOOT 8-KOOTA BREAKDOWN
@@ -319,7 +340,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
             <p>Computed using Sidereal Lahiri Ayanamsa and precise astronomical ephemeris.</p>
           </div>
 
-          <div className="astro-table-wrapper">
+          <div className="astro-table-wrapper" data-no-swipe="true">
             <table className="astro-comparison-table">
               <thead>
                 <tr>
@@ -405,19 +426,16 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
             <p>Clear breakdown of traditional dosha factors with practical guidance.</p>
           </div>
 
-          <div className="dosha-cards-grid">
-            <div className="dosha-card">
-              <h4>🔴 Mangal (Mars) Review</h4>
-              <p>{doshaAnalysis.manglikCheck}</p>
-            </div>
-            <div className="dosha-card">
-              <h4>🧬 Nadi Review</h4>
-              <p>{doshaAnalysis.nadiDosha}</p>
-            </div>
-            <div className="dosha-card">
-              <h4>💰 Bhakoot Review</h4>
-              <p>{doshaAnalysis.bhakootDosha}</p>
-            </div>
+          <div className="dosha-warning-chip-row" aria-label="Dosha warning summary">
+            {doshaWarnings.map((warning) => (
+              <div key={warning.id} className="dosha-warning-chip" title={warning.text}>
+                <span className="dosha-warning-chip__label">
+                  <span aria-hidden="true">{warning.icon}</span>
+                  {warning.label}
+                </span>
+                <span className="dosha-warning-chip__text">{warning.text}</span>
+              </div>
+            ))}
           </div>
 
           <div className="remedies-card">
@@ -438,35 +456,43 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
         </div>
       )}
 
+      </KundaliSwipeSurface>
+
       {/* Bottom Action Footer */}
       <div className="kundali-result-footer">
-        <button
-          type="button"
-          className="btn btn--pink"
-          onClick={handleShare}
-          id="km-share-btn"
-        >
-          {copied ? '✅ COPIED TO CLIPBOARD!' : '📤 SHARE KUNDALI MATCH'}
-        </button>
-
-        <button
-          type="button"
-          className="btn btn--outline"
-          onClick={onReset}
-          id="km-recalculate-btn"
-        >
-          🔄 NAYA KUNDALI MILAN KAREIN
-        </button>
-
-        {onStartGame && (
+        <KundaliActionRow>
           <button
             type="button"
-            className="btn btn--violet"
-            onClick={onStartGame}
-            id="km-play-game-btn"
+            className="btn btn--pink"
+            onClick={handleShare}
+            id="km-share-btn"
           >
-            🎮 PLAY THIS ⚡ THAT TOGETHER (TEST SYNC!)
+            {copied ? '✅ COPIED TO CLIPBOARD!' : '📤 SHARE KUNDALI MATCH'}
           </button>
+        </KundaliActionRow>
+
+        <KundaliActionRow>
+          <button
+            type="button"
+            className="btn btn--outline"
+            onClick={onReset}
+            id="km-recalculate-btn"
+          >
+            🔄 NAYA KUNDALI MILAN KAREIN
+          </button>
+        </KundaliActionRow>
+
+        {onStartGame && (
+          <KundaliActionRow>
+            <button
+              type="button"
+              className="btn btn--violet"
+              onClick={onStartGame}
+              id="km-play-game-btn"
+            >
+              🎮 PLAY THIS ⚡ THAT TOGETHER (TEST SYNC!)
+            </button>
+          </KundaliActionRow>
         )}
       </div>
     </div>
