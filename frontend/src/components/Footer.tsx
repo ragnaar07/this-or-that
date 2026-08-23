@@ -1,51 +1,78 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { SynqLogo } from './SynqLogo';
+import { useLanguage } from '../context/LanguageContext';
 
 interface FooterProps {
   onOpenHowToPlay?: () => void;
   onOpenAbout?: () => void;
+  onOpenKundali?: () => void;
   onShareApp?: () => void;
 }
 
-export function Footer({ onOpenHowToPlay, onOpenAbout, onShareApp }: FooterProps) {
+export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp }: FooterProps) {
+  const { t, lang } = useLanguage();
   const [visitorCount, setVisitorCount] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('tt_visitor_count');
       if (saved) {
         const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= 10000) return parsed + 1;
+        if (!isNaN(parsed) && parsed >= 10000) return parsed;
       }
     } catch {}
     return 10482;
   });
+  const [isIncrementing, setIsIncrementing] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
-    (async () => {
+
+    async function fetchAndUpdateStats() {
       try {
         const res = await api.getStats();
         if (res && res.data && typeof res.data.visitorCount === 'number') {
           if (isMounted) {
-            setVisitorCount(res.data.visitorCount);
+            setVisitorCount((prev) => {
+              if (prev !== res.data!.visitorCount) {
+                setIsIncrementing(true);
+                setTimeout(() => {
+                  if (isMounted) setIsIncrementing(false);
+                }, 1000);
+              }
+              return res.data!.visitorCount;
+            });
             try {
               localStorage.setItem('tt_visitor_count', String(res.data.visitorCount));
             } catch {}
           }
         }
       } catch {
-        // Increment local fallback
-        setVisitorCount(prev => {
-          const next = prev + 1;
-          try {
-            localStorage.setItem('tt_visitor_count', String(next));
-          } catch {}
-          return next;
-        });
+        if (isMounted) {
+          setVisitorCount((prev) => {
+            const next = prev + 1;
+            try {
+              localStorage.setItem('tt_visitor_count', String(next));
+            } catch {}
+            return next;
+          });
+        }
       }
-    })();
+    }
+
+    fetchAndUpdateStats();
+    const interval = setInterval(fetchAndUpdateStats, 25000);
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        fetchAndUpdateStats();
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       isMounted = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -58,8 +85,8 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onShareApp }: FooterProps
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'THIS ⚡ THAT — Real Raw Psychological Sync',
-          text: 'Play THIS ⚡ THAT with me. Test our raw instincts and psychology!',
+          title: 'SYNQ — Instincts & Astrological Compatibility',
+          text: lang === 'hi' ? 'मेरे साथ SYNQ खेलें और कुंडली मिलान चेक करें!' : 'Play THIS ⚡ THAT and check our Kundali compatibility on SYNQ!',
           url,
         });
         return;
@@ -71,64 +98,97 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onShareApp }: FooterProps
   }
 
   return (
-    <footer className="synq-app-footer" role="contentinfo">
-      {/* Live Community & Credibility Banner */}
-      <div className="footer-live-counter-card">
-        <div className="footer-counter-pulse-row">
-          <span className="footer-pulse-dot" aria-hidden="true" />
-          <span className="footer-counter-text">
-            <strong>{visitorCount.toLocaleString()}</strong> MINDS SYNCED ACROSS INDIA
-          </span>
+    <footer className="pro-footer" role="contentinfo">
+      {/* Top Banner: Brand + Live Synchronicity Counter */}
+      <div className="pro-footer-top">
+        <div className="pro-footer-brand-col">
+          <div className="pro-footer-logo">
+            <SynqLogo size="sm" showText={true} />
+          </div>
+          <p className="pro-footer-description">
+            {t.footerDesc}
+          </p>
         </div>
-        <div className="footer-credibility-pills">
-          <span className="footer-cred-pill">🧠 Real Psychological Dilemmas</span>
-          <span className="footer-cred-pill">⚡ 100% Raw & Unbiased</span>
-          <span className="footer-cred-pill">🔒 Private & Secure</span>
+
+        <div className="pro-footer-counter-card">
+          <div className="pro-counter-indicator">
+            <span className="pro-pulse-dot" />
+            <span className="pro-counter-label">{lang === 'hi' ? 'लाइव सिंक काउंटर' : 'LIVE SYNCHRONICITY'}</span>
+          </div>
+          <div className="pro-counter-number-row">
+            <span className={`pro-count-number ${isIncrementing ? 'bump' : ''}`}>
+              {visitorCount.toLocaleString()}
+            </span>
+            <span className="pro-count-sub">{t.footerMindsSynced}</span>
+          </div>
         </div>
       </div>
 
-      {/* Footer Navigation Links */}
-      <div className="footer-nav-links">
+      {/* Trust & Scientific Architecture Badges */}
+      <div className="pro-footer-badges">
+        <div className="pro-badge-item">
+          <span className="pro-badge-icon">⚡</span>
+          <span>{lang === 'hi' ? 'इंस्टिंक्ट साइकोलॉजी' : 'Instinct Psychology'}</span>
+        </div>
+        <div className="pro-badge-item">
+          <span className="pro-badge-icon">🪐</span>
+          <span>{lang === 'hi' ? 'लाहिरी अयनांश एस्ट्रोनॉमी' : 'Swiss Ephemeris Astronomy'}</span>
+        </div>
+        <div className="pro-badge-item">
+          <span className="pro-badge-icon">🔒</span>
+          <span>{lang === 'hi' ? '100% निजी एवं सुरक्षित' : 'End-to-End Private'}</span>
+        </div>
+        <div className="pro-badge-item">
+          <span className="pro-badge-icon">🇮🇳</span>
+          <span>{lang === 'hi' ? 'भारत में निर्मित' : 'Engineered in India'}</span>
+        </div>
+      </div>
+
+      {/* Navigation Links */}
+      <div className="pro-footer-links-row">
         {onOpenHowToPlay && (
           <button
             type="button"
-            className="footer-nav-btn"
+            className="pro-link-btn"
             onClick={onOpenHowToPlay}
-            id="footer-nav-howtoplay"
+            id="pro-footer-howtoplay"
           >
-            🎮 How to Play
+            {t.navHowToPlay}
           </button>
         )}
-        <span className="footer-nav-sep">•</span>
         {onOpenAbout && (
           <button
             type="button"
-            className="footer-nav-btn"
+            className="pro-link-btn"
             onClick={onOpenAbout}
-            id="footer-nav-about"
+            id="pro-footer-about"
           >
-            💡 About Us
+            {t.navAboutUs}
           </button>
         )}
-        <span className="footer-nav-sep">•</span>
+        {onOpenKundali && (
+          <button
+            type="button"
+            className="pro-link-btn"
+            onClick={onOpenKundali}
+            id="pro-footer-kundali"
+          >
+            🪐 {t.kundaliTitle}
+          </button>
+        )}
         <button
           type="button"
-          className="footer-nav-btn"
+          className="pro-link-btn"
           onClick={handleDefaultShare}
-          id="footer-nav-share"
+          id="pro-footer-share"
         >
-          🔗 Share App
+          🔗 {lang === 'hi' ? 'ऐप शेयर करें' : 'Share App'}
         </button>
       </div>
 
-      {/* Copyright & Mission Note */}
-      <div className="footer-bottom-meta">
-        <p className="footer-tagline">
-          THIS ⚡ THAT — Designed for authentic Indian youth connection & instinct analysis.
-        </p>
-        <p className="footer-copyright">
-          © {new Date().getFullYear()} SYNQ. All decisions end-to-end encrypted.
-        </p>
+      {/* Bottom Meta & Copyright */}
+      <div className="pro-footer-bottom">
+        <span>© {new Date().getFullYear()} {t.footerRights}</span>
       </div>
     </footer>
   );

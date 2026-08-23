@@ -4835,7 +4835,15 @@ html, body {
   border: 2px solid rgba(255, 60, 172, 0.28);
   padding: 8px 13px;
   border-radius: var(--radius-full);
-  box-shadow: none;
+  box-shadow: 0 0 24px rgba(0, 242, 254, 0.4);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.footer-counter-pulse-row--active {
+  background: rgba(0, 255, 176, 0.25);
+  border-color: #00ffb0;
+  box-shadow: 0 0 35px rgba(0, 255, 176, 0.6);
+  transform: scale(1.03);
 }
 
 .footer-pulse-dot {
@@ -4865,10 +4873,24 @@ html, body {
 }
 
 .footer-counter-text strong {
-  color: var(--color-pink);
-  font-size: 1.16em;
-  font-family: var(--font-mono);
-  letter-spacing: 0;
+  color: #00ffb0;
+  font-size: 1.25rem;
+  font-family: monospace;
+  text-shadow: 0 0 16px rgba(0, 255, 176, 0.9);
+  display: inline-block;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.footer-count-bump {
+  animation: counter-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: #fff !important;
+  text-shadow: 0 0 20px #00f2fe, 0 0 35px #00ffb0 !important;
+}
+
+@keyframes counter-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
 }
 
 .footer-credibility-pills {
@@ -5299,9 +5321,6 @@ html, body {
 
 .result-side-panel {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
 .result-side-panel .result-actions {
@@ -5327,6 +5346,106 @@ html, body {
   text-align: center;
 }
 
+/* ============================================================
+   KUNDALI MILAN (HOROSCOPE & ASTRONOMY MATCHING) STYLES
+   ============================================================ */
+
+.home-mode-tabs--3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.home-mode-tabs--3 .home-mode-tab {
+  font-size: 0.78rem;
+  padding: 10px 4px;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+}
+
+@media (max-width: 380px) {
+  .home-mode-tabs--3 .home-mode-tab {
+    font-size: 0.7rem;
+    padding: 8px 2px;
+  }
+}
+
+.kundali-form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.kundali-person-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(26, 0, 48, 0.06);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(26, 0, 48, 0.1);
+}
+
+.kundali-person-pill {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.kundali-person-pill.active {
+  background: #ffffff;
+  border-color: var(--color-pink);
+  box-shadow: 0 2px 8px rgba(255, 60, 172, 0.2);
+}
+
+.kundali-person-pill .pill-avatar {
+  font-size: 1.4rem;
+}
+
+.kundali-person-pill .pill-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.kundali-person-pill .pill-text strong {
+  font-size: 0.88rem;
+  color: var(--color-text);
+  font-weight: 800;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kundali-person-pill .pill-text small {
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.kundali-nav-spark {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.kundali-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .result-quick-fact span,
 .result-quick-fact strong {
   display: block;
@@ -5342,9 +5461,462 @@ html, body {
 
 .result-quick-fact strong {
   margin-top: 3px;
+  font-size: 1.1rem;
+}
+
+.kundali-section-header {
+  margin-bottom: 2px;
+}
+
+.section-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(123, 47, 190, 0.12);
+  color: var(--color-violet-dark);
+  margin-bottom: 4px;
+}
+
+.section-badge--pink {
+  background: rgba(255, 60, 172, 0.12);
+  color: var(--color-pink-dark);
+}
+
+.section-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.kundali-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.kundali-city-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 2px solid var(--color-violet);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(26, 0, 48, 0.25);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 100;
+  margin-top: 4px;
+}
+
+.city-item {
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  color: var(--color-text);
+  cursor: pointer;
+  border-bottom: 1px solid rgba(26, 0, 48, 0.06);
+  transition: background 0.15s ease;
+}
+
+.city-item:hover {
+  background: rgba(123, 47, 190, 0.08);
+}
+
+.city-item:last-child {
+  border-bottom: none;
+}
+
+.kundali-calc-btn {
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  box-shadow: 0 6px 0 #a00060, 0 8px 20px rgba(255, 60, 172, 0.35);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.kundali-calc-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 #a00060, 0 12px 24px rgba(255, 60, 172, 0.45);
+}
+
+.kundali-footer-badge {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  opacity: 0.85;
+}
+
+/* ============================================================
+   KUNDALI RESULT VIEW STYLES
+   ============================================================ */
+
+.kundali-result-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.kundali-result-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.btn-back-link {
+  background: none;
+  border: none;
+  color: var(--color-violet-dark);
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 4px 0;
+  text-decoration: underline;
+}
+
+.kundali-report-timestamp {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.kundali-score-hero {
+  position: relative;
+  background: linear-gradient(135deg, #23083b 0%, #46085a 50%, #150228 100%);
+  border: 2px solid rgba(255, 60, 172, 0.4);
+  border-radius: var(--radius-md);
+  padding: 20px 16px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(70, 8, 90, 0.35);
+  overflow: hidden;
+}
+
+.kundali-couple-names {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kundali-couple-names .name-badge {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.kundali-score-gauge {
+  background: radial-gradient(circle, rgba(255, 60, 172, 0.25) 0%, rgba(123, 47, 190, 0.1) 70%);
+  border: 3px solid rgba(255, 60, 172, 0.8);
+  border-radius: 50%;
+  width: 140px;
+  height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0 16px;
+  box-shadow: 0 0 25px rgba(255, 60, 172, 0.4);
+}
+
+.gauge-number-wrap {
+  display: flex;
+  align-items: baseline;
+  line-height: 1;
+}
+
+.gauge-score {
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(255, 60, 172, 0.8);
+}
+
+.gauge-total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+  margin-left: 2px;
+}
+
+.gauge-label {
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 4px;
+}
+
+.gauge-pct-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--color-match);
+  color: #1a0030;
+  padding: 2px 8px;
+  border-radius: 99px;
+  margin-top: 4px;
+}
+
+.kundali-verdict-banner .verdict-title {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #fff176;
+  margin-bottom: 4px;
+}
+
+.kundali-verdict-banner .verdict-subtitle {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 320px;
+  line-height: 1.35;
+}
+
+.kundali-quick-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.quick-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.quick-stat-item .stat-icon {
+  font-size: 1.1rem;
+  margin-bottom: 2px;
+}
+
+.quick-stat-item .stat-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+  text-transform: uppercase;
+}
+
+.quick-stat-item .stat-val {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+/* Result Sub Tabs */
+.kundali-result-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.kundali-result-tab {
+  flex-shrink: 0;
+  background: rgba(26, 0, 48, 0.07);
+  border: 1px solid rgba(26, 0, 48, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.kundali-result-tab.active {
+  background: var(--color-violet-dark);
+  color: #ffffff;
+  border-color: var(--color-violet-dark);
+  box-shadow: 0 4px 12px rgba(90, 26, 154, 0.3);
+}
+
+.kundali-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tab-intro-card {
+  background: rgba(26, 0, 48, 0.04);
+  border-left: 4px solid var(--color-pink);
+  padding: 10px 14px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.tab-intro-card h3 {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--color-text);
+  margin-bottom: 2px;
+}
+
+.tab-intro-card p {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+/* 8 Kootas Cards */
+.kootas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.koota-card {
+  background: #ffffff;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  box-shadow: 0 2px 4px rgba(26, 0, 48, 0.05);
+}
+
+.koota-card--excellent {
+  border-color: rgba(0, 229, 160, 0.6);
+}
+
+.koota-card--good {
+  border-color: rgba(123, 47, 190, 0.3);
+}
+
+.koota-card--needs_care {
+  border-color: rgba(255, 60, 172, 0.4);
+}
+
+.koota-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.koota-title-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.koota-name {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+.koota-name-hi {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.koota-points-badge {
+  background: rgba(26, 0, 48, 0.06);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 900;
+}
+
+.koota-score {
+  font-size: 1rem;
+  color: var(--color-violet-dark);
+}
+
+.koota-max {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.koota-progress-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(26, 0, 48, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.koota-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-pink), var(--color-violet));
+  border-radius: 99px;
+}
+
+.koota-values-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(26, 0, 48, 0.1);
+  color: var(--color-text);
+}
+
+.koota-insight-box {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+/* Swabhav Cards */
+.swabhav-profile-card {
+  background: #ffffff;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.swabhav-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.swabhav-card-header .avatar-icon {
+  font-size: 1.8rem;
+}
+
+.swabhav-card-header h4 {
   font-size: 1rem;
   font-weight: 900;
   color: var(--color-text);
+}
+
+.swabhav-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-violet-dark);
+}
+
+.swabhav-text {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--color-text);
+  margin-bottom: 10px;
+}
+
+.swabhav-traits-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .result-highlight-grid {
@@ -5462,4 +6034,1333 @@ html, body {
   .result-card--categories {
     grid-column: span 2;
   }
+}
+
+.swabhav-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(123, 47, 190, 0.1);
+  color: var(--color-violet-dark);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.swabhav-tag--pink {
+  background: rgba(255, 60, 172, 0.1);
+  color: var(--color-pink-dark);
+}
+
+.swabhav-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(26, 0, 48, 0.08);
+  font-size: 0.74rem;
+}
+
+.swabhav-detail-grid .detail-item small {
+  display: block;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.swabhav-detail-grid .detail-item span {
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.swabhav-dynamic-card {
+  background: #ffffff;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.swabhav-dynamic-card h4 {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: var(--color-violet-dark);
+  margin-bottom: 4px;
+}
+
+.swabhav-dynamic-card p {
+  font-size: 0.82rem;
+  color: var(--color-text);
+  line-height: 1.4;
+}
+
+.swabhav-dynamic-card .divider {
+  height: 1px;
+  background: rgba(26, 0, 48, 0.08);
+  margin: 10px 0;
+}
+
+/* Similarities & Differences */
+.insights-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insights-heading {
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.green-text {
+  color: #008f5d;
+}
+
+.orange-text {
+  color: #c95600;
+}
+
+.insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insight-pill {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.insight-pill--similarity {
+  background: rgba(0, 229, 160, 0.12);
+  border: 1px solid rgba(0, 229, 160, 0.4);
+  color: #0a4d33;
+}
+
+.insight-pill--difference {
+  background: rgba(255, 149, 0, 0.12);
+  border: 1px solid rgba(255, 149, 0, 0.35);
+  color: #633000;
+}
+
+/* Planetary Table */
+.astro-table-wrapper {
+  overflow-x: auto;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+}
+
+.astro-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.astro-comparison-table th,
+.astro-comparison-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(26, 0, 48, 0.08);
+}
+
+.astro-comparison-table th {
+  background: rgba(26, 0, 48, 0.06);
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+.badge-manglik {
+  background: rgba(255, 59, 48, 0.15);
+  color: #c4261c;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+}
+
+.badge-normal {
+  background: rgba(0, 229, 160, 0.15);
+  color: #008f5d;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+}
+
+.planetary-synergy-card {
+  background: #ffffff;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.planetary-synergy-card h4 {
+  font-size: 0.9rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.planetary-synergy-card ul {
+  padding-left: 16px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* Dosha & Advice */
+.dosha-cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dosha-card {
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.dosha-card h4 {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: var(--color-text);
+  margin-bottom: 3px;
+}
+
+.dosha-card p {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.remedies-card {
+  background: #ffffff;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.remedies-card h4 {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--color-violet-dark);
+  margin-bottom: 8px;
+}
+
+.advice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.advice-item {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(26, 0, 48, 0.04);
+}
+
+.advice-item--remedy {
+  background: rgba(123, 47, 190, 0.06);
+  border-left: 3px solid var(--color-violet);
+}
+
+/* Kundali Result Footer */
+.kundali-result-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* ============================================================
+   DISTRICT, TEHSIL & GPS PRECISION LOCATION AUTOCOMPLETE
+   ============================================================ */
+
+.input-field-wrap-relative {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.input-clear-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(26, 0, 48, 0.08);
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  z-index: 5;
+}
+
+.input-clear-btn:hover {
+  background: var(--color-pink);
+  color: #ffffff;
+}
+
+.kundali-city-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(26, 0, 48, 0.2);
+  z-index: 100;
+  padding: 4px 0;
+}
+
+.city-item {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(26, 0, 48, 0.06);
+  cursor: pointer;
+  transition: background 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.city-item:last-child {
+  border-bottom: none;
+}
+
+.city-item:hover {
+  background: rgba(123, 47, 190, 0.08);
+}
+
+.city-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.city-name-bold {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+.city-tehsil-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: rgba(255, 60, 172, 0.12);
+  color: var(--color-pink-dark);
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 60, 172, 0.25);
+}
+
+.city-district-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: rgba(0, 229, 160, 0.15);
+  color: #007953;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 229, 160, 0.35);
+}
+
+.city-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+}
+
+.city-coords-tag {
+  font-family: monospace;
+  font-size: 0.65rem;
+  color: var(--color-violet);
+  font-weight: 700;
+}
+
+/* GPS & Astronomical Precision Verified Card */
+.location-accuracy-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: linear-gradient(135deg, rgba(0, 229, 160, 0.08) 0%, rgba(123, 47, 190, 0.06) 100%);
+  border: 1px solid rgba(0, 229, 160, 0.3);
+  border-radius: var(--radius-sm);
+}
+
+.acc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00e5a0;
+  box-shadow: 0 0 6px #00e5a0;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.acc-details {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.acc-title {
+  font-size: 0.72rem;
+  color: var(--color-text);
+  line-height: 1.25;
+}
+
+.acc-title strong {
+  font-weight: 900;
+}
+
+.acc-title em {
+  font-style: normal;
+  color: var(--color-violet-dark);
+  font-weight: 700;
+}
+
+.acc-coords {
+  font-size: 0.64rem;
+  color: var(--color-text-muted);
+  font-family: monospace;
+  font-weight: 600;
+}
+
+/* ============================================================
+   DUAL-PANEL SIDE-BY-SIDE HOME LAYOUT & MATCHMAKER VISUALS
+   ============================================================ */
+
+.app-wrapper--home {
+  max-width: 100%;
+  padding: 24px 16px;
+  align-items: flex-start;
+}
+
+.home-super-container {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Global Top Mode Distinction Strip */
+.home-dual-feature-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(255, 253, 231, 0.9);
+  border: 2px solid rgba(26, 0, 48, 0.12);
+  border-radius: 99px;
+  padding: 8px 18px;
+  box-shadow: 0 4px 12px rgba(26, 0, 48, 0.05);
+  font-size: 0.8rem;
+  color: var(--color-text);
+}
+
+.banner-badge-left,
+.banner-badge-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.banner-badge-divider {
+  color: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+@media (max-width: 600px) {
+  .home-dual-feature-banner {
+    flex-direction: column;
+    border-radius: var(--radius-md);
+    gap: 4px;
+    padding: 8px 12px;
+    font-size: 0.74rem;
+  }
+  .banner-badge-divider {
+    display: none;
+  }
+}
+
+.home-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 64px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .home-split-grid {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin: 0 auto;
+    gap: 20px;
+  }
+}
+
+/* ============================================================
+   LOKI SACRED TIMELINE & MULTIVERSE NEXUS STYLES
+   ============================================================ */
+
+.loki-multiverse-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: 100%;
+}
+
+.loki-timeline-desktop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 64px;
+  position: sticky;
+  top: 90px;
+}
+
+.loki-timeline-svg {
+  width: 64px;
+  height: 100%;
+  max-height: 720px;
+  overflow: visible;
+}
+
+.loki-nexus-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(20, 2, 38, 0.92);
+  border: 1px solid #00e5a0;
+  box-shadow: 0 0 14px rgba(0, 229, 160, 0.5);
+  border-radius: 99px;
+  padding: 3px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.nexus-text-top {
+  font-size: 0.52rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #ffd700;
+}
+
+.nexus-text-bot {
+  font-size: 0.48rem;
+  font-weight: 800;
+  color: #00e5a0;
+}
+
+.loki-timeline-mobile {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin: 6px 0;
+}
+
+@media (max-width: 960px) {
+  .loki-timeline-desktop {
+    display: none;
+  }
+  .loki-timeline-mobile {
+    display: flex;
+  }
+}
+
+.loki-mobile-line-left,
+.loki-mobile-line-right {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, #00e5a0, #ffd700, #ff3cac);
+  box-shadow: 0 0 8px rgba(0, 229, 160, 0.6);
+}
+
+.loki-mobile-core {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #140226;
+  border: 1px solid #00e5a0;
+  box-shadow: 0 0 12px rgba(0, 229, 160, 0.4);
+  padding: 6px 14px;
+  border-radius: 99px;
+}
+
+.mobile-core-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00e5a0;
+  box-shadow: 0 0 6px #00e5a0;
+  animation: pulseStatus 1.5s infinite;
+}
+
+.mobile-core-icon {
+  font-size: 0.85rem;
+}
+
+.mobile-core-title {
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #ffd700;
+  letter-spacing: 0.5px;
+}
+
+/* Panel Mode Headers */
+.panel-mode-header {
+  background: rgba(255, 253, 231, 0.85);
+  border: 2px solid rgba(26, 0, 48, 0.12);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: 0 4px 12px rgba(26, 0, 48, 0.04);
+}
+
+.panel-mode-header--game {
+  border-left: 5px solid var(--color-pink);
+}
+
+.panel-mode-header--kundali {
+  border-left: 5px solid #d4af37;
+  background: linear-gradient(135deg, rgba(255, 253, 231, 0.95) 0%, rgba(254, 243, 199, 0.7) 100%);
+}
+
+.panel-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 60, 172, 0.12);
+  color: var(--color-pink-dark);
+  padding: 3px 10px;
+  border-radius: 99px;
+  margin-bottom: 6px;
+}
+
+.panel-mode-pill--gold {
+  background: rgba(212, 175, 55, 0.18);
+  color: #855d00;
+}
+
+.mode-pill-icon {
+  font-size: 0.85rem;
+}
+
+.mode-pill-tag {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+}
+
+.panel-mode-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--color-text);
+  margin-bottom: 2px;
+  letter-spacing: -0.3px;
+}
+
+.panel-mode-subtitle {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.home-game-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.home-kundali-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+/* ============================================================
+   NAVBAR LANGUAGE SWITCHER BUTTONS
+   ============================================================ */
+
+.nav-lang-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(123, 47, 190, 0.12);
+  border: 1.5px solid rgba(123, 47, 190, 0.35);
+  color: var(--color-violet-dark);
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(123, 47, 190, 0.1);
+}
+
+.nav-lang-toggle-btn:hover {
+  background: rgba(123, 47, 190, 0.22);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(123, 47, 190, 0.2);
+}
+
+.navbar-mobile-right-controls {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .navbar-mobile-right-controls {
+    display: flex;
+  }
+}
+
+.mobile-header-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(123, 47, 190, 0.15);
+  border: 1.5px solid var(--color-violet);
+  color: var(--color-violet-dark);
+  font-weight: 900;
+  font-size: 0.74rem;
+  padding: 4px 10px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.mobile-drawer-lang-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: rgba(123, 47, 190, 0.08);
+  border: 1.5px solid rgba(123, 47, 190, 0.25);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-bottom: 8px;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.mobile-drawer-lang-btn:hover {
+  background: rgba(123, 47, 190, 0.15);
+}
+
+/* ============================================================
+   LUXURY VEDIC ASHTAKOOT MANDALA CARD
+   ============================================================ */
+
+.vedic-mandala-card {
+  background: linear-gradient(135deg, #18032e 0%, #29064a 50%, #110221 100%);
+  border: 1.5px solid rgba(246, 211, 101, 0.4);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: 0 8px 24px rgba(41, 6, 74, 0.4);
+  color: #ffffff;
+}
+
+.mandala-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.mandala-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mandala-badge-icon {
+  font-size: 1rem;
+}
+
+.mandala-badge-text {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #f6d365;
+}
+
+.mandala-sub-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #00e5a0;
+  background: rgba(0, 229, 160, 0.15);
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(0, 229, 160, 0.35);
+}
+
+.mandala-svg-wrap {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.vedic-mandala-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mandala-bottom-features {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+
+.mandala-feat-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.feat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.green-dot { background: #00e5a0; box-shadow: 0 0 6px #00e5a0; }
+.gold-dot { background: #f6d365; box-shadow: 0 0 6px #f6d365; }
+.pink-dot { background: #ff3cac; box-shadow: 0 0 6px #ff3cac; }
+
+/* ============================================================
+   MINDSYNC NEURAL WAVE VISUAL (GAME PANEL)
+   ============================================================ */
+
+.mindsync-visual-card {
+  background: linear-gradient(135deg, rgba(26, 0, 48, 0.05) 0%, rgba(123, 47, 190, 0.08) 100%);
+  border: 1.5px solid rgba(123, 47, 190, 0.25);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  box-shadow: 0 4px 12px rgba(26, 0, 48, 0.03);
+}
+
+.mindsync-visual-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.mindsync-live-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-wave-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff3cac;
+  box-shadow: 0 0 8px #ff3cac;
+  animation: wavePulse 1.8s infinite;
+}
+
+@keyframes wavePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+.live-wave-text {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--color-violet-dark);
+}
+
+.mindsync-speed-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--color-pink-dark);
+  background: rgba(255, 60, 172, 0.12);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.mindsync-wave-svg-wrap {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.mindsync-wave-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mindsync-footer-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   4 VEDIC TATVAS & ELEMENT COMPATIBILITY GRID
+   ============================================================ */
+
+.tatva-grid-card {
+  background: rgba(255, 253, 231, 0.95);
+  border: 1.5px solid rgba(26, 0, 48, 0.15);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  box-shadow: 0 4px 12px rgba(26, 0, 48, 0.04);
+}
+
+.tatva-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.tatva-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tatva-badge-icon {
+  font-size: 0.95rem;
+}
+
+.tatva-badge-text {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--color-violet-dark);
+}
+
+.tatva-sub {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+}
+
+.tatva-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.tatva-item-box {
+  background: #ffffff;
+  border: 1px solid rgba(26, 0, 48, 0.08);
+  border-left: 3.5px solid var(--color-pink);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tatva-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tatva-icon {
+  font-size: 0.9rem;
+}
+
+.tatva-name {
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+.tatva-rashis {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.tatva-trait {
+  font-size: 0.68rem;
+  color: var(--color-text);
+  line-height: 1.25;
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+.matchmaker-badge-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.badge-pulse-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00E5A0;
+  box-shadow: 0 0 8px #00E5A0;
+  animation: pulseStatus 2s infinite;
+}
+
+@keyframes pulseStatus {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.15); }
+}
+
+.badge-header-label {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--color-violet-dark);
+}
+
+.badge-version {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--color-pink-dark);
+  background: rgba(255, 60, 172, 0.12);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.matchmaker-features-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+@media (max-width: 480px) {
+  .matchmaker-features-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.match-feature-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(26, 0, 48, 0.08);
+}
+
+.match-feature-pill .feat-icon {
+  font-size: 1.1rem;
+}
+
+.match-feature-pill .feat-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.match-feature-pill .feat-text strong {
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: var(--color-text);
+}
+
+.match-feature-pill .feat-text small {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* Home Kundali Card */
+.home-kundali-card {
+  width: 100%;
+}
+
+.kundali-card-top-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid rgba(26, 0, 48, 0.08);
+}
+
+.title-with-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-astro-icon {
+  font-size: 1.3rem;
+}
+
+.title-text {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: -0.3px;
+  color: var(--color-text);
+}
+
+.kundali-verified-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  background: rgba(0, 229, 160, 0.15);
+  color: #007953;
+  border-radius: 99px;
+  border: 1px solid rgba(0, 229, 160, 0.4);
+}
+
+/* Mobile Quick Jump Link */
+.home-mobile-kundali-jump {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .home-mobile-kundali-jump {
+    display: block;
+    text-align: center;
+  }
+}
+
+.btn-kundali-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, rgba(123, 47, 190, 0.12), rgba(255, 60, 172, 0.12));
+  border: 1.5px solid var(--color-violet);
+  border-radius: 99px;
+  padding: 8px 16px;
+  color: var(--color-violet-dark);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(123, 47, 190, 0.15);
+  transition: all 0.2s ease;
+}
+
+.btn-kundali-jump:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, rgba(123, 47, 190, 0.2), rgba(255, 60, 172, 0.2));
+}
+
+.jump-arrow {
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+/* ============================================================
+   PROFESSIONAL, ELEGANT & CLEAN FOOTER STYLES
+   ============================================================ */
+
+.pro-footer {
+  width: 100%;
+  background: rgba(255, 253, 231, 0.95);
+  border: 2px solid rgba(26, 0, 48, 0.15);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pro-footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.pro-footer-brand-col {
+  max-width: 480px;
+}
+
+.pro-footer-logo {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.pro-footer-description {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.pro-footer-counter-card {
+  background: #ffffff;
+  border: 1.5px solid rgba(123, 47, 190, 0.25);
+  border-radius: var(--radius-md);
+  padding: 10px 18px;
+  box-shadow: 0 4px 12px rgba(123, 47, 190, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.pro-counter-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.pro-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00E5A0;
+  box-shadow: 0 0 8px #00E5A0;
+  animation: pulseStatus 2s infinite;
+}
+
+.pro-counter-label {
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--color-violet-dark);
+}
+
+.pro-counter-number-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.pro-count-number {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-count-number.bump {
+  animation: numBump 0.4s ease;
+}
+
+@keyframes numBump {
+  0% { transform: scale(1); color: var(--color-text); }
+  50% { transform: scale(1.1); color: var(--color-pink-dark); }
+  100% { transform: scale(1); color: var(--color-text); }
+}
+
+.pro-count-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.pro-footer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(26, 0, 48, 0.08);
+  border-bottom: 1px solid rgba(26, 0, 48, 0.08);
+}
+
+.pro-badge-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-text);
+  background: rgba(26, 0, 48, 0.04);
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(26, 0, 48, 0.06);
+}
+
+.pro-badge-icon {
+  font-size: 0.85rem;
+}
+
+.pro-footer-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.pro-link-btn {
+  background: none;
+  border: none;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--color-violet-dark);
+  cursor: pointer;
+  transition: color 0.15s ease;
+  padding: 4px 0;
+}
+
+.pro-link-btn:hover {
+  color: var(--color-pink-dark);
+  text-decoration: underline;
+}
+
+.pro-footer-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.pro-footer-dot {
+  opacity: 0.5;
 }

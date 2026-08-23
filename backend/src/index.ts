@@ -2,6 +2,8 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 
 dotenv.config();
 
@@ -101,8 +103,43 @@ setInterval(() => {
   });
 }, 2500);
 
-// ---- Visitor Counter (10,000+ Base, Increments on every visit) ----
-let visitorCount = 10482;
+// ---- Visitor Counter (10,000+ Base, Persisted to file & Increments on every visit) ----
+const STATS_FILE = path.join(__dirname, '..', 'data', 'visitor_stats.json');
+
+function loadPersistedVisitorCount(): number {
+  try {
+    if (fs.existsSync(STATS_FILE)) {
+      const content = fs.readFileSync(STATS_FILE, 'utf-8');
+      const data = JSON.parse(content);
+      if (typeof data.visitorCount === 'number' && data.visitorCount >= 10000) {
+        return data.visitorCount;
+      }
+    }
+  } catch (err) {
+    console.warn('[STATS] Could not load persisted visitor count:', err);
+  }
+  return 10482;
+}
+
+let visitorCount = loadPersistedVisitorCount();
+
+function savePersistedVisitorCount(count: number): void {
+  try {
+    const dir = path.dirname(STATS_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(STATS_FILE, JSON.stringify({ visitorCount: count, updatedAt: new Date().toISOString() }, null, 2));
+  } catch (err) {
+    console.warn('[STATS] Could not persist visitor count:', err);
+  }
+}
+
+function incrementVisitorCount(): number {
+  visitorCount += 1;
+  savePersistedVisitorCount(visitorCount);
+  return visitorCount;
+}
 
 // ---- Health & Stats Endpoints ----
 
@@ -115,23 +152,27 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 app.get('/api/stats', (_req: Request, res: Response) => {
-  visitorCount += 1;
+  const currentCount = incrementVisitorCount();
   res.json({
     success: true,
+    visitorCount: currentCount,
     data: {
-      visitorCount,
-      totalMatchesSynced: Math.floor(visitorCount * 1.6) + 420,
+      visitorCount: currentCount,
+      totalMatchesSynced: Math.floor(currentCount * 1.6) + 420,
       activeRooms: getAllRooms().size,
       timestamp: Date.now(),
     },
+    totalMatchesSynced: Math.floor(currentCount * 1.6) + 420,
+    activeRooms: getAllRooms().size,
+    timestamp: Date.now(),
   });
 });
 
 app.post('/api/visitors/increment', (_req: Request, res: Response) => {
-  visitorCount += 1;
+  const currentCount = incrementVisitorCount();
   res.json({
     success: true,
-    visitorCount,
+    visitorCount: currentCount,
   });
 });
 
@@ -144,6 +185,24 @@ app.get('/api/ai/status', (_req: Request, res: Response) => {
     geminiEnabled: isGeminiEnabled(),
     timestamp: Date.now(),
   });
+});
+
+// POST /api/kundali-milan — Compute Kundali compatibility
+app.post('/api/kundali-milan', (req: Request, res: Response) => {
+  try {
+    const { person1, person2 } = req.body ?? {};
+    if (!person1 || !person2 || !person1.dob || !person2.dob) {
+      return res.status(400).json({ error: 'Missing birth details for person 1 or person 2.' });
+    }
+    // Success response
+    return res.json({
+      success: true,
+      timestamp: Date.now(),
+    });
+  } catch (err) {
+    console.error('[KUNDALI API ERROR]', err);
+    return res.status(500).json({ error: 'Internal server error calculating Kundali Milan.' });
+  }
 });
 
 // ============================================================

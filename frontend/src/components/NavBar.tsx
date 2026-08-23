@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { SynqLogo } from './SynqLogo';
 import { GameWordmark } from './GameWordmark';
 import { InstallAppButton } from './InstallAppButton';
+import { useLanguage } from '../context/LanguageContext';
 
 interface NavBarProps {
   currentScreen?: string;
@@ -18,6 +19,7 @@ export function NavBar({
   onOpenHowToPlay,
 }: NavBarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { lang, toggleLang, t } = useLanguage();
 
   // Prevent body scrolling when mobile drawer is open
   useEffect(() => {
@@ -81,13 +83,25 @@ export function NavBar({
 
           {/* Desktop Navigation Links (> 640px) */}
           <nav className="navbar-desktop-links" aria-label="Desktop menu">
+            {/* Language Switcher Button */}
+            <button
+              type="button"
+              className="nav-lang-toggle-btn"
+              onClick={toggleLang}
+              id="desktop-lang-toggle"
+              aria-label="Change Language (हिन्दी / English)"
+            >
+              <span className="lang-icon">🌐</span>
+              <span className="lang-text">{lang === 'en' ? '🇮🇳 हिन्दी' : '🇬🇧 English'}</span>
+            </button>
+
             <button
               className={`nav-link-btn ${currentScreen === 'HOW_TO_PLAY' ? 'nav-link-btn--active' : ''}`}
               onClick={onOpenHowToPlay}
               id="nav-howtoplay-btn"
               aria-label="How to play THIS THAT"
             >
-              🎮 HOW TO PLAY
+              {t.navHowToPlay}
             </button>
             <button
               className={`nav-link-btn ${currentScreen === 'ABOUT' ? 'nav-link-btn--active' : ''}`}
@@ -95,24 +109,37 @@ export function NavBar({
               id="nav-about-btn"
               aria-label="About THIS THAT and SYNQ"
             >
-              💡 ABOUT US
+              {t.navAboutUs}
             </button>
             <InstallAppButton />
           </nav>
 
           {/* Mobile Hamburger Toggle Button (<= 640px) */}
-          <button
-            className={`navbar-mobile-toggle ${isOpen ? 'navbar-mobile-toggle--open' : ''}`}
-            onClick={() => setIsOpen(!isOpen)}
-            aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={isOpen}
-            aria-controls="mobile-nav-drawer"
-            id="mobile-menu-toggle-btn"
-          >
-            <span className="hamburger-bar hamburger-bar--1" />
-            <span className="hamburger-bar hamburger-bar--2" />
-            <span className="hamburger-bar hamburger-bar--3" />
-          </button>
+          <div className="navbar-mobile-right-controls">
+            {/* Mobile Lang Button in header */}
+            <button
+              type="button"
+              className="mobile-header-lang-btn"
+              onClick={toggleLang}
+              id="mobile-header-lang-toggle"
+              aria-label="Toggle language"
+            >
+              {lang === 'en' ? 'हिन्दी' : 'EN'}
+            </button>
+
+            <button
+              className={`navbar-mobile-toggle ${isOpen ? 'navbar-mobile-toggle--open' : ''}`}
+              onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isOpen}
+              aria-controls="mobile-nav-drawer"
+              id="mobile-menu-toggle-btn"
+            >
+              <span className="hamburger-bar hamburger-bar--1" />
+              <span className="hamburger-bar hamburger-bar--2" />
+              <span className="hamburger-bar hamburger-bar--3" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -146,6 +173,27 @@ export function NavBar({
             </div>
 
             <div className="mobile-drawer-links">
+              {/* Language Switcher in Drawer */}
+              <button
+                type="button"
+                className="mobile-drawer-lang-btn"
+                onClick={() => {
+                  toggleLang();
+                  setIsOpen(false);
+                }}
+                id="mobile-drawer-lang-btn"
+              >
+                <span className="mobile-nav-icon">🌐</span>
+                <div className="mobile-nav-text">
+                  <span className="mobile-nav-label">
+                    {lang === 'en' ? 'भाषा बदलें (Switch to हिन्दी)' : 'Change Language (English)'}
+                  </span>
+                  <span className="mobile-nav-sub">
+                    {lang === 'en' ? 'Currently in English' : 'वर्तमान में हिन्दी में'}
+                  </span>
+                </div>
+              </button>
+
               {currentScreen !== 'HOME' && onGoHome && (
                 <button
                   className="mobile-nav-item"
@@ -154,7 +202,7 @@ export function NavBar({
                 >
                   <span className="mobile-nav-icon">⚡</span>
                   <div className="mobile-nav-text">
-                    <span className="mobile-nav-label">Home</span>
+                    <span className="mobile-nav-label">{t.navHome}</span>
                     <span className="mobile-nav-sub">Play THIS ⚡ THAT</span>
                   </div>
                 </button>
@@ -167,7 +215,7 @@ export function NavBar({
               >
                 <span className="mobile-nav-icon">🎮</span>
                 <div className="mobile-nav-text">
-                  <span className="mobile-nav-label">How to Play</span>
+                  <span className="mobile-nav-label">{t.navHowToPlay}</span>
                   <span className="mobile-nav-sub">Rules, timers & scoring</span>
                 </div>
               </button>
@@ -179,7 +227,7 @@ export function NavBar({
               >
                 <span className="mobile-nav-icon">💡</span>
                 <div className="mobile-nav-text">
-                  <span className="mobile-nav-label">About Us</span>
+                  <span className="mobile-nav-label">{t.navAboutUs}</span>
                   <span className="mobile-nav-sub">The story behind SYNQ</span>
                 </div>
               </button>
