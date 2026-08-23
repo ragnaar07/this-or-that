@@ -11,7 +11,8 @@ export function AstroTatvaGrid() {
       rashis: 'Aries • Leo • Sagittarius',
       traitEn: 'Passionate, bold & dynamic',
       traitHi: 'उत्साही, साहसी एवं ऊर्जावान',
-      accent: 'var(--color-pink)',
+      accent: '#ff7a45',
+      tone: 'fire',
     },
     {
       icon: '🌿',
@@ -20,7 +21,8 @@ export function AstroTatvaGrid() {
       rashis: 'Taurus • Virgo • Capricorn',
       traitEn: 'Grounded, loyal & dependable',
       traitHi: 'स्थिर, विश्वासी एवं व्यावहारिक',
-      accent: '#00E5A0',
+      accent: '#48d597',
+      tone: 'earth',
     },
     {
       icon: '💨',
@@ -29,7 +31,8 @@ export function AstroTatvaGrid() {
       rashis: 'Gemini • Libra • Aquarius',
       traitEn: 'Intellectual, social & curious',
       traitHi: 'विचारशील, बातूनी एवं स्वतंत्र',
-      accent: '#7B2FBE',
+      accent: '#a78bfa',
+      tone: 'air',
     },
     {
       icon: '💧',
@@ -38,7 +41,8 @@ export function AstroTatvaGrid() {
       rashis: 'Cancer • Scorpio • Pisces',
       traitEn: 'Empathetic, intuitive & deep',
       traitHi: 'कोमल, भावुक एवं आत्मिक जुड़ाव',
-      accent: '#33B5E5',
+      accent: '#38bdf8',
+      tone: 'water',
     },
   ];
 
@@ -58,7 +62,11 @@ export function AstroTatvaGrid() {
 
       <div className="tatva-items-grid">
         {tatvas.map((t, idx) => (
-          <div key={idx} className="tatva-item-box" style={{ borderLeftColor: t.accent }}>
+          <div
+            key={idx}
+            className={`tatva-item-box tatva-item-box--${t.tone}`}
+            style={{ borderLeftColor: t.accent }}
+          >
             <div className="tatva-top-row">
               <span className="tatva-icon">{t.icon}</span>
               <strong className="tatva-name">{lang === 'hi' ? t.nameHi : t.nameEn}</strong>

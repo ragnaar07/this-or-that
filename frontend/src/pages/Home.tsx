@@ -32,7 +32,7 @@ function getInitialRoomCode() {
 }
 
 export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }: HomeProps) {
-  const { t, lang } = useLanguage();
+  const { t, lang, toggleLang } = useLanguage();
   const initialRoomCode = getInitialRoomCode();
 
   const [flow, setFlow] = useState<HomeFlow>(initialRoomCode ? 'game' : 'entry');
@@ -194,6 +194,16 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
       <main className="home-entry-screen" aria-label="SYNQ home">
         <header className="home-entry-header">
           <SynqLogo size="sm" showText={true} />
+          <button
+            type="button"
+            className="home-entry-language-btn"
+            onClick={toggleLang}
+            aria-label={lang === 'en' ? 'Switch to Hindi' : 'Switch to English'}
+            id="home-entry-language-toggle"
+          >
+            <span aria-hidden="true">🌐</span>
+            <span>{lang === 'en' ? 'हिन्दी' : 'English'}</span>
+          </button>
         </header>
 
         <section className="home-entry-card-stack" aria-label="Choose mode">
@@ -203,7 +213,14 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
             onClick={openGameFlow}
             id="home-enter-game"
           >
-            This or That
+            <span className="home-entry-card-icon" aria-hidden="true">⚡</span>
+            <span className="home-entry-card-eyebrow">
+              {lang === 'hi' ? 'लाइव इंस्टिंक्ट गेम' : 'LIVE INSTINCT GAME'}
+            </span>
+            <span className="home-entry-card-title">This or That</span>
+            <span className="home-entry-card-caption">
+              {lang === 'hi' ? 'फटाफट choices, instant sync' : 'Fast choices, instant sync'}
+            </span>
           </button>
           <button
             type="button"
@@ -211,9 +228,51 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
             onClick={openKundaliFlow}
             id="home-enter-kundli"
           >
-            Kundli
+            <span className="home-entry-card-icon" aria-hidden="true">🪐</span>
+            <span className="home-entry-card-eyebrow">
+              {lang === 'hi' ? '36-गुण वैदिक सिंक' : '36-GUN VEDIC SYNC'}
+            </span>
+            <span className="home-entry-card-title">Kundali</span>
+            <span className="home-entry-card-caption">
+              {lang === 'hi' ? 'Birth details se match score' : 'Birth details to match score'}
+            </span>
           </button>
         </section>
+
+        <nav className="home-entry-actions" aria-label="Home quick links">
+          <button
+            type="button"
+            className="home-entry-action-btn home-entry-action-btn--game"
+            onClick={onOpenHowToPlay}
+            id="home-entry-how-to-play"
+          >
+            {t.navHowToPlay}
+          </button>
+          <button
+            type="button"
+            className="home-entry-action-btn home-entry-action-btn--about"
+            onClick={onOpenAbout}
+            id="home-entry-about"
+          >
+            {t.navAboutUs}
+          </button>
+          <button
+            type="button"
+            className="home-entry-action-btn home-entry-action-btn--kundali"
+            onClick={openKundaliFlow}
+            id="home-entry-kundali"
+          >
+            🪐 {t.kundaliTitle}
+          </button>
+          <button
+            type="button"
+            className="home-entry-action-btn home-entry-action-btn--share"
+            onClick={handleShareApp}
+            id="home-entry-share"
+          >
+            🔗 {lang === 'hi' ? 'ऐप शेयर करें' : 'Share App'}
+          </button>
+        </nav>
       </main>
     );
   }
@@ -225,7 +284,19 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
           <button type="button" className="home-flow-back-btn" onClick={backToEntry}>
             {lang === 'hi' ? '← मोड चुनें' : '← Choose Mode'}
           </button>
-          <SynqLogo size="sm" showText={true} />
+          <div className="home-flow-header-actions">
+            <SynqLogo size="sm" showText={true} />
+            <button
+              type="button"
+              className="home-flow-language-btn"
+              onClick={toggleLang}
+              aria-label={lang === 'en' ? 'Switch to Hindi' : 'Switch to English'}
+              id="home-flow-language-toggle"
+            >
+              <span aria-hidden="true">🌐</span>
+              <span>{lang === 'en' ? 'हिन्दी' : 'EN'}</span>
+            </button>
+          </div>
         </header>
 
         {flow === 'game' && (
