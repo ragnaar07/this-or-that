@@ -389,40 +389,26 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
   const isGeneratingReport = room.status === 'GENERATING_REPORT';
   const isMismatchPreReveal = isRevealing && room.lastResult === 'NO_MATCH' && !showRevealOverlay;
 
-  // Dynamic Prompt based on prediction step
-  let promptText = 'PICK ONE — FAST!';
-  if (isSubmittingAnswer) {
-    promptText = 'SENDING YOUR PICK...';
-  } else if (hasAnswered) {
-    promptText = 'YOUR PICK IS LOCKED!';
-  } else if (isPredictionRound) {
-    if (myPrediction === null) {
-      promptText = `STEP 1: WHAT WILL ${opponentName.toUpperCase()} PICK? 🤔`;
-    } else {
-      promptText = 'STEP 2: NOW PICK YOUR OWN ANSWER! 🎯';
-    }
-  }
-
   const isQuickRound = q
     ? q.format === 'QUICK' || (!q.scenario && (room.currentTimeLimit === 10 || q.timeLimit === 10))
     : false;
 
   const roundBadge = q
     ? isChaosRound
-      ? { label: '⚠️ CHAOS ROUND (16s)', variant: 'chaos' }
+      ? { label: 'Chaos', variant: 'chaos' }
       : isPredictionRound
-      ? { label: '🧠 MIND READER PREDICTION ROUND (16s)', variant: 'prediction' }
+      ? { label: 'Prediction', variant: 'prediction' }
       : isDoublePointsRound
-      ? { label: '🔥 DOUBLE POINTS ROUND (2X)', variant: 'double' }
+      ? { label: '2x', variant: 'double' }
       : q.type === 'EDGE'
-      ? { label: '⚡ RAW HUMAN TRUTH (16s)', variant: 'edge' }
+      ? { label: 'Truth', variant: 'edge' }
       : q.type === 'FUNNY'
-      ? { label: '😂 RELATABLE QUIRK (16s)', variant: 'funny' }
+      ? { label: 'Fun', variant: 'funny' }
       : q.type === 'CURRENT' || q.isCurrent
-      ? { label: '📰 CURRENT INDIA DEBATE (16s)', variant: 'current' }
+      ? { label: 'Current', variant: 'current' }
       : isQuickRound
-      ? { label: '⚡ QUICK PICK (10s)', variant: 'quick' }
-      : { label: '🧠 THINK FAST (16s)', variant: 'situational' }
+      ? { label: 'Quick', variant: 'quick' }
+      : null
     : null;
   const myRevealChoice = session.role === 'host' ? room.lastHostChoice : room.lastGuestChoice;
   const opponentRevealChoice = session.role === 'host' ? room.lastGuestChoice : room.lastHostChoice;
@@ -447,9 +433,9 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
       {showLeaveModal && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="leave-dialog-title">
           <div className="modal-card">
-            <div className="modal-title" id="leave-dialog-title">Leave this game? 👋</div>
+            <div className="modal-title" id="leave-dialog-title">Leave game?</div>
             <div className="modal-body">
-              Your current progress will be saved and both players will receive the final result.
+              Progress is saved.
             </div>
             <div className="modal-actions">
               <button
@@ -518,7 +504,7 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
             <span className="synq-disconnect-pulse-dot" />
             <div className="synq-disconnect-info">
               <strong>⚠️ {room.disconnectedPlayerName || 'Opponent'} DISCONNECTED</strong>
-              <p>Waiting for player reconnection. Match will auto-resolve if connection is not restored.</p>
+              <p>Waiting to reconnect.</p>
             </div>
             <div className="synq-disconnect-timer-badge">
               <span className="synq-disconnect-timer-count">{room.disconnectGraceRemaining ?? 30}</span>
@@ -564,8 +550,7 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
         <div className="synq-generating-report-screen" role="status" aria-live="polite">
           <div className="synq-generating-report-card">
             <div className="spinner" aria-hidden="true" />
-            <div className="synq-generating-report-title">Building your match report</div>
-            <p>Analyzing your answers, streaks, and biggest sync moments...</p>
+            <div className="synq-generating-report-title">Building result</div>
           </div>
         </div>
       )}
@@ -576,12 +561,10 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
           <SplitAnswerLayout
             optionA={q.optionA}
             optionB={q.optionB}
-            roundLabel={`ROUND ${room.roundNumber} OF ${room.totalRounds}`}
+            roundLabel={`${room.roundNumber}/${room.totalRounds}`}
             category={q.category}
-            prompt={promptText}
             scoreLabel={`${room.matches}/${room.total}`}
             roundBadgeLabel={roundBadge?.label}
-            roundBadgeVariant={roundBadge?.variant}
             scenario={q.scenario}
             selectedChoice={myChoice}
             disabled={hasAnswered || isRevealing || isSubmittingAnswer || isGeneratingReport}
@@ -604,6 +587,7 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
                 hasAnswered={hasAnswered}
                 timeLimit={room.currentTimeLimit || q.timeLimit || (q.format === 'QUICK' ? 10 : 16)}
                 format={isQuickRound ? 'QUICK' : 'SITUATIONAL'}
+                variant="bar"
               />
             ) : undefined}
           />

@@ -6,9 +6,10 @@ interface CountdownProps {
   hasAnswered: boolean;
   timeLimit?: number;
   format?: 'QUICK' | 'SITUATIONAL';
+  variant?: 'ring' | 'bar';
 }
 
-export function Countdown({ deadline, hasAnswered, timeLimit = 16, format = 'SITUATIONAL' }: CountdownProps) {
+export function Countdown({ deadline, hasAnswered, timeLimit = 16, format = 'SITUATIONAL', variant = 'ring' }: CountdownProps) {
   const { secondsLeft, progress, isUrgent, isExpired } = useCountdown(deadline, timeLimit);
   const radius = 28;
   const circumference = 2 * Math.PI * radius;
@@ -16,11 +17,23 @@ export function Countdown({ deadline, hasAnswered, timeLimit = 16, format = 'SIT
 
   const tone = isExpired ? 'expired' : isUrgent ? 'urgent' : progress <= 0.34 ? 'warning' : 'steady';
 
-  let statusText = format === 'QUICK' ? '⚡ PICK ONE — FAST!' : '🧠 THINK & CHOOSE!';
+  let statusText = format === 'QUICK' ? 'Pick fast' : 'Choose';
   if (isExpired) {
-    statusText = "⏰ TIME'S UP!";
+    statusText = "Time's up";
   } else if (hasAnswered) {
-    statusText = 'WAITING ON YOUR PLAYER…';
+    statusText = 'Waiting';
+  }
+
+  if (variant === 'bar') {
+    return (
+      <div
+        className={`countdown-area countdown-area--bar countdown-area--${tone}`}
+        aria-label={`${secondsLeft} seconds remaining`}
+        style={{ '--countdown-progress': `${progress * 100}%` } as CSSProperties}
+      >
+        <span className="countdown-bar-fill" aria-hidden="true" />
+      </div>
+    );
   }
 
   return (

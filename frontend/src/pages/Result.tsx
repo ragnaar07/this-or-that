@@ -127,9 +127,7 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
   const [toast, setToast] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
-  const [isCheckingRematch, setIsCheckingRematch] = useState(false);
   const [isWatchingForRematch, setIsWatchingForRematch] = useState(true);
-  const [revealStep, setRevealStep] = useState<number>(1); // 1 to 5
 
   useEffect(() => {
     setIsWatchingForRematch(true);
@@ -195,39 +193,25 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
   const totalQuestions = report ? report.totalQuestions : room.totalRounds;
   const matches = room.matches;
   const roundRecapItems = room.history || [];
+  const resultHighlights: Array<{ label: string; value: string }> = [];
 
-  // Suspenseful auto-advance reveal timer
-  useEffect(() => {
-    if (revealStep < 5) {
-      const timer = setTimeout(() => {
-        setRevealStep((prev) => prev + 1);
-      }, 1800);
-      return () => clearTimeout(timer);
-    }
-  }, [revealStep]);
+  if (report?.strongestMatches?.[0]) {
+    resultHighlights.push({ label: 'Same pick', value: report.strongestMatches[0] });
+  }
+
+  if (report?.biggestDifferences?.[0]) {
+    resultHighlights.push({ label: 'Split pick', value: report.biggestDifferences[0] });
+  }
+
+  if (report?.conversationStarters?.[0]) {
+    resultHighlights.push({ label: 'Ask next', value: report.conversationStarters[0] });
+  } else if (report?.mostUnexpectedMatch) {
+    resultHighlights.push({ label: 'Surprise', value: report.mostUnexpectedMatch });
+  }
 
   function showToast(msg: string) {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
-  }
-
-  async function handleCheckRematch() {
-    if (isCheckingRematch || isRestarting) return;
-
-    setIsCheckingRematch(true);
-    try {
-      const res = await api.pollRoom(session.roomCode, session.playerId, session.sessionId);
-      if (res.room && res.room.status === 'PLAYING' && res.room.roundNumber === 1 && !res.room.finalReport) {
-        onPlayAgain(res.room);
-        return;
-      }
-      showToast(res.error || 'No rematch yet.');
-    } catch (err) {
-      console.error(err);
-      showToast('Could not check rematch. Try again.');
-    } finally {
-      setIsCheckingRematch(false);
-    }
   }
 
   async function handleShare() {
@@ -254,27 +238,6 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
     showToast('Result copied to clipboard! 📋');
   }
 
-  async function handleShareApp() {
-    const url = window.location.origin;
-    const payload = {
-      title: 'THIS ⚡ THAT',
-      text: 'Play THIS ⚡ THAT with me.',
-      url,
-    };
-
-    if (navigator.share) {
-      try {
-        await navigator.share(payload);
-        return;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-      }
-    }
-
-    await navigator.clipboard.writeText(url);
-    showToast('App link copied! 🔗');
-  }
-
   const resultActions = (
     <div className="result-actions result-actions--under-card">
       <button
@@ -283,23 +246,8 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
         disabled={isRestarting}
         id="play-again-btn"
       >
-        {isRestarting ? '🔄 RESTARTING MATCH...' : '🔄 PLAY AGAIN (REMATCH)'}
+        {isRestarting ? 'Restarting...' : 'Play Again'}
       </button>
-
-      {isWatchingForRematch ? (
-        <div className="rematch-watch-status" aria-live="polite">
-          AUTO-CHECKING FOR REMATCH
-        </div>
-      ) : (
-        <button
-          className="btn btn--secondary"
-          onClick={handleCheckRematch}
-          disabled={isCheckingRematch || isRestarting}
-          id="check-rematch-btn"
-        >
-          {isCheckingRematch ? 'CHECKING...' : 'CHECK FOR REMATCH'}
-        </button>
-      )}
 
       <button
         className="btn btn--primary btn--share"
@@ -307,7 +255,7 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
         disabled={isGenerating || !report}
         id="share-result-btn"
       >
-        📸 {isGenerating ? 'Generating...' : 'SHARE RESULT CARD'}
+        {isGenerating ? 'Generating...' : 'Share'}
       </button>
 
       <button
@@ -315,415 +263,117 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
         onClick={onGoHome}
         id="result-home-btn"
       >
-        🏠 GO HOME
+        Home
       </button>
     </div>
   );
   return (
     <div className="app-wrapper">
-      <div className="screen result-screen-container">
-        {/* --- SUSPENSEFUL REVEAL INTRO SEQUENCE --- */}
-        {revealStep < 5 && (
-          <div className="reveal-intro-card">
-            <div className="reveal-step-indicator">
-              ANALYZING YOUR ANSWERS • STEP {revealStep} OF 4
+      <div className="screen result-screen-container result-screen-container--clean">
+        <div className={`result-badge ${isInterrupted || room.resultType === 'WIN_BY_DEFAULT' || room.status === 'ABANDONED' ? 'result-badge--interrupted' : 'result-badge--complete'}`}>
+          {room.status === 'ABANDONED' || room.completionReason === 'BOTH_DISCONNECTED'
+            ? 'Draw'
+            : room.resultType === 'WIN_BY_DEFAULT' || room.completionReason === 'PLAYER_DISCONNECTED' || room.completionReason === 'PLAYER_LEFT'
+            ? (room.winnerPlayerId === session.playerId ? 'You won' : 'Finished')
+            : isInterrupted
+            ? 'Ended'
+            : 'Complete'}
+        </div>
+
+        {(room.resultType === 'WIN_BY_DEFAULT' || room.completionReason === 'PLAYER_DISCONNECTED' || room.completionReason === 'PLAYER_LEFT') && (
+          <div className={`interrupted-banner ${room.winnerPlayerId === session.playerId ? 'default-win-banner' : ''}`}>
+            <div className="interrupted-title">
+              {room.winnerPlayerId === session.playerId
+                ? `${room.loserName || 'Opponent'} left. You win.`
+                : room.loserPlayerId === session.playerId
+                ? `You left. ${room.winnerName || 'Opponent'} wins.`
+                : `${room.winnerName || 'Winner'} wins.`}
             </div>
-
-            {revealStep === 1 && (
-              <div className="reveal-step-content reveal-step-1">
-                <div className="reveal-step-emoji">👀</div>
-                <div className="reveal-step-title">WE FOUND SOMETHING...</div>
-                <div className="reveal-step-sub">Processing all your answer combinations…</div>
-              </div>
-            )}
-
-            {revealStep === 2 && (
-              <div className="reveal-step-content reveal-step-2">
-                <div className="reveal-step-emoji">⚡</div>
-                <div className="reveal-step-title">{hostName} × {guestName}</div>
-                <div className="reveal-step-sub">Calculating mutual telepathy rate…</div>
-              </div>
-            )}
-
-            {revealStep === 3 && (
-              <div className="reveal-step-content reveal-step-3">
-                <div className="reveal-step-emoji">🎯</div>
-                <div className="reveal-step-title">{matchPct}% MATCH!</div>
-                <div className="reveal-step-sub">"{report?.headline || 'SAME BRAIN, DIFFERENT CHAOS'}"</div>
-              </div>
-            )}
-
-            {revealStep === 4 && (
-              <div className="reveal-step-content reveal-step-4">
-                <div className="reveal-step-emoji">😂</div>
-                <div className="reveal-step-title">BUT HERE'S THE WEIRD PART...</div>
-                <div className="reveal-step-sub">
-                  {report?.surprisingPatterns?.[0] || report?.funniestDifference || 'Your choices took some wildly unexpected turns!'}
-                </div>
-              </div>
-            )}
-
-            <button
-              className="btn btn--ghost reveal-skip-btn"
-              onClick={() => setRevealStep(5)}
-              id="skip-reveal-btn"
-            >
-              SKIP INTRO →
-            </button>
+            <div className="interrupted-text">
+              {completed}/{totalQuestions} rounds counted.
+            </div>
           </div>
         )}
 
-        {/* --- FULL REPORT VIEW --- */}
-        {revealStep === 5 && (
-          <>
-            {/* Status Badge */}
-            <div className={`result-badge ${isInterrupted || room.resultType === 'WIN_BY_DEFAULT' || room.status === 'ABANDONED' ? 'result-badge--interrupted' : 'result-badge--complete'}`}>
-              {room.status === 'ABANDONED' || room.completionReason === 'BOTH_DISCONNECTED'
-                ? 'MATCH ABANDONED / DRAW ⚠️'
-                : room.resultType === 'WIN_BY_DEFAULT' || room.completionReason === 'PLAYER_DISCONNECTED' || room.completionReason === 'PLAYER_LEFT'
-                ? (room.winnerPlayerId === session.playerId ? '🏆 YOU WON BY DEFAULT' : 'MATCH CONCLUDED ⚡')
-                : isInterrupted
-                ? 'GAME ENDED 👋'
-                : 'GAME COMPLETE ⚡'}
+        {(room.status === 'ABANDONED' || room.completionReason === 'BOTH_DISCONNECTED') && (
+          <div className="interrupted-banner">
+            <div className="interrupted-title">Match abandoned</div>
+            <div className="interrupted-text">
+              {completed} answered rounds counted.
             </div>
-
-            {/* Default Win / Loss Banner */}
-            {(room.resultType === 'WIN_BY_DEFAULT' || room.completionReason === 'PLAYER_DISCONNECTED' || room.completionReason === 'PLAYER_LEFT') && (
-              <div className={`interrupted-banner ${room.winnerPlayerId === session.playerId ? 'default-win-banner' : ''}`}>
-                <div className="interrupted-title">
-                  {room.winnerPlayerId === session.playerId
-                    ? `🏆 ${room.loserName || 'Opponent'} ${room.completionReason === 'PLAYER_LEFT' ? 'left the game' : 'disconnected'}. You win by default!`
-                    : room.loserPlayerId === session.playerId
-                    ? `⚠️ You ${room.completionReason === 'PLAYER_LEFT' ? 'left the match' : 'disconnected'}. ${room.winnerName || 'Opponent'} wins by default.`
-                    : `🏆 ${room.winnerName || 'Winner'} wins by default.`}
-                </div>
-                <div className="interrupted-text">
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, opacity: 0.95, display: 'inline-block', marginTop: 4 }}>
-                    Based on the {completed} of {totalQuestions} rounds completed before departure.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Abandoned / Double Disconnect Banner */}
-            {(room.status === 'ABANDONED' || room.completionReason === 'BOTH_DISCONNECTED') && (
-              <div className="interrupted-banner">
-                <div className="interrupted-title">⚠️ MATCH ABANDONED (DRAW)</div>
-                <div className="interrupted-text">
-                  Both players lost connection before finishing the game.
-                  <br />
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, opacity: 0.9, marginTop: 6, display: 'inline-block' }}>
-                    Based on {completed} answered questions.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Standard Interrupted notice if not already shown above */}
-            {isInterrupted && !room.resultType && room.status !== 'ABANDONED' && (
-              <div className="interrupted-banner">
-                <div className="interrupted-title">
-                  {room.leftBy === 'both'
-                    ? 'BOTH PLAYERS LEFT 👋'
-                    : room.leftBy === session.role
-                    ? 'YOU LEFT THE GAME 👋'
-                    : 'YOUR OPPONENT LEFT 👋'}
-                </div>
-                <div className="interrupted-text">
-                  {room.leftBy === 'both'
-                    ? 'Both players left the match.'
-                    : room.leftBy === session.role
-                    ? 'Your current progress was saved.'
-                    : "Let's see how similar you two actually were."}
-                  <br />
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, opacity: 0.9, marginTop: 6, display: 'inline-block' }}>
-                    Based on the {completed} of {totalQuestions} rounds you actually answered.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="result-dashboard">
-              {/* Hero Score & Match Rate Card with Tiger Mascot */}
-              <div className="result-hero-card result-hero-card--wide">
-                <div className="result-hero-visual">
-                  <div className="result-mascot-container">
-                    <TigerMascot
-                      mood={isInterrupted ? 'opponentLeft' : matchPct >= 80 ? 'resultHigh' : matchPct >= 50 ? 'resultMedium' : 'resultLow'}
-                      position="result"
-                      size="lg"
-                      showSpeech={true}
-                    />
-                  </div>
-                  <AnimatedCompatibilityScore value={matchPct} />
-                </div>
-
-                <div className="result-hero-summary">
-                  <div className="result-matchup-names">
-                    {hostName} <span className="result-matchup-cross">⚡</span> {guestName}
-                  </div>
-                  <div className="result-headline">
-                    "{report?.headline || 'SAME BRAIN, DIFFERENT CHAOS'}"
-                  </div>
-                  <div className="result-vibe-tag">
-                    Vibe: {report?.overallVibe || 'Cosmic Sync'}
-                  </div>
-                  <div className="result-score-sub">
-                    <strong>{completed} ROUNDS PLAYED</strong> • <strong>{matches} MATCHES</strong> • <strong>{matchPct}% COMPATIBILITY</strong>
-                  </div>
-                  {roundRecapItems.length > 0 && (
-                    <div className="result-round-recap-strip" aria-label="Round by round result recap">
-                      {roundRecapItems.map((round) => (
-                        <span
-                          key={round.roundNumber}
-                          className={`result-round-dot ${round.result === 'MATCH' ? 'result-round-dot--match' : 'result-round-dot--miss'}`}
-                          title={`Round ${round.roundNumber}: ${round.result === 'MATCH' ? 'Match' : 'No match'}`}
-                        >
-                          {round.roundNumber}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <aside className="result-side-panel" aria-label="Result actions and quick facts">
-                {resultActions}
-                <div className="result-quick-facts">
-                  <div className="result-quick-fact">
-                    <span>Rounds</span>
-                    <strong>{completed}/{totalQuestions}</strong>
-                  </div>
-                  <div className="result-quick-fact">
-                    <span>Matches</span>
-                    <strong>{matches}</strong>
-                  </div>
-                  <div className="result-quick-fact">
-                    <span>Sync</span>
-                    <strong>{matchPct}%</strong>
-                  </div>
-                </div>
-              </aside>
-            </div>
-
-            <div className="result-highlight-grid">
-              {/* Achievements Grid */}
-              {report?.achievements && report.achievements.length > 0 && (
-                <div className="result-card result-card--achievements">
-                  <div className="result-card-title">🏆 ACHIEVEMENTS UNLOCKED</div>
-                  <div className="achievements-grid">
-                    {report.achievements.map((ach) => (
-                      <div key={ach.id} className="achievement-item">
-                        <div className="achievement-icon">{ach.icon}</div>
-                        <div className="achievement-info">
-                          <div className="achievement-title">{ach.title}</div>
-                          <div className="achievement-desc">{ach.description}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Mind Reader Score Card */}
-              {report?.predictionScore && (
-                <div className="result-card result-card--mindreader">
-                  <div className="result-card-title">🧠 MIND READER SCORE</div>
-                  <div className="mindreader-score-pill">
-                    {report.predictionScore.hostName}: <strong>{report.predictionScore.hostCorrect}/{report.predictionScore.totalPredictions}</strong>
-                    <span style={{ margin: '0 8px', opacity: 0.5 }}>|</span>
-                    {report.predictionScore.guestName}: <strong>{report.predictionScore.guestCorrect}/{report.predictionScore.totalPredictions}</strong>
-                  </div>
-                  <div className="mindreader-summary">
-                    {report.predictionScore.summary}
-                  </div>
-                </div>
-              )}
-
-              {/* Instinct vs Strategy Comparison Card */}
-              {(report?.instinctMatchPercentage !== undefined || report?.strategicMatchPercentage !== undefined) && (
-                <div className="result-card result-card--instinct">
-                  <div className="result-card-title">⚡ FAST INSTINCT VS 🧠 DEEP STRATEGY</div>
-                  <div className="instinct-strategy-grid">
-                    <div className="instinct-stat-box">
-                      <div className="instinct-stat-label">⚡ 10s Quick Picks</div>
-                      <div className="instinct-stat-val">{report?.instinctMatchPercentage ?? matchPct}%</div>
-                    </div>
-                    <div className="instinct-stat-box instinct-stat-box--strategy">
-                      <div className="instinct-stat-label">🧠 16s Situational</div>
-                      <div className="instinct-stat-val">{report?.strategicMatchPercentage ?? matchPct}%</div>
-                    </div>
-                  </div>
-                  {report?.instinctVsStrategyInsight && (
-                    <div className="instinct-strategy-insight">
-                      {report.instinctVsStrategyInsight}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Category Breakdown */}
-              {report?.categoryScores && report.categoryScores.length > 0 && (
-                <div className="result-card result-card--categories">
-                  <div className="result-card-title">📊 CATEGORY BREAKDOWN</div>
-                  <div className="result-card-subtitle">How your sync varied by topic:</div>
-                  <div className="category-bars-list">
-                    {report.categoryScores.map((cat, idx) => (
-                      <div key={idx} className="category-bar-item">
-                        <div className="category-bar-label-row">
-                          <span className="category-bar-name">{cat.category}</span>
-                          <span className="category-bar-pct">{cat.matchPercentage}%</span>
-                        </div>
-                        <div className="category-bar-track">
-                          <div
-                            className="category-bar-fill"
-                            style={{
-                              width: `${cat.matchPercentage}%`,
-                              backgroundColor:
-                                cat.matchPercentage >= 75
-                                  ? 'var(--color-match)'
-                                  : cat.matchPercentage >= 40
-                                  ? 'var(--color-pink)'
-                                  : 'var(--color-nomatch)',
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* AI Breakdown Sections */}
-            {report && (
-              <div className="result-sections">
-                {/* Same Brain */}
-                {report.strongestMatches && report.strongestMatches.length > 0 && (
-                  <div className="result-card result-card--match">
-                    <div className="result-card-title">⚡ WHAT YOU AGREED ON</div>
-                    <div className="result-card-subtitle">Where you two think 100% alike:</div>
-                    <ul className="result-list">
-                      {report.strongestMatches.map((m, idx) => (
-                        <li key={idx}>• {m}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Opposite Energy */}
-                {report.biggestDifferences && report.biggestDifferences.length > 0 && (
-                  <div className="result-card result-card--diff">
-                    <div className="result-card-title">⚡ WHAT YOU DISAGREED ON</div>
-                    <div className="result-card-subtitle">Where your instincts clashed:</div>
-                    <ul className="result-list">
-                      {report.biggestDifferences.map((d, idx) => (
-                        <li key={idx}>• {d}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Surprising Patterns */}
-                {report.surprisingPatterns && report.surprisingPatterns.length > 0 && (
-                  <div className="result-card result-card--patterns">
-                    <div className="result-card-title">🔍 BIGGEST SURPRISE / HIDDEN PATTERNS</div>
-                    <ul className="result-list">
-                      {report.surprisingPatterns.map((p, idx) => (
-                        <li key={idx}>💡 {p}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Contradictions */}
-                {report.contradictions && report.contradictions.length > 0 && (
-                  <div className="result-card result-card--contradiction">
-                    <div className="result-card-title">🎭 PLOT CONTRADICTIONS</div>
-                    <ul className="result-list">
-                      {report.contradictions.map((c, idx) => (
-                        <li key={idx}>😂 {c}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Plot Twist */}
-                {report.mostUnexpectedMatch && (
-                  <div className="result-card result-card--twist">
-                    <div className="result-card-title">🌀 PLOT TWIST</div>
-                    <div className="result-card-content">{report.mostUnexpectedMatch}</div>
-                  </div>
-                )}
-
-                {/* Chaos Award */}
-                {report.funniestDifference && (
-                  <div className="result-card result-card--chaos">
-                    <div className="result-card-title">😂 FUNNIEST DIFFERENCE</div>
-                    <div className="result-card-content">"{report.funniestDifference}"</div>
-                  </div>
-                )}
-
-                {/* Conversation Starters */}
-                {report.conversationStarters && report.conversationStarters.length > 0 && (
-                  <div className="result-card result-card--talk">
-                    <div className="result-card-title">💬 YOU TWO SHOULD TALK ABOUT THIS</div>
-                    <ul className="result-list">
-                      {report.conversationStarters.map((q, idx) => (
-                        <li key={idx}>👉 {q}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Real Nature & Deep Psychology Insight */}
-                {report.realNatureInsight && (
-                  <div className="result-card result-card--real-nature">
-                    <div className="result-card-title">🧠 REAL NATURE & MORAL COMPASS</div>
-                    <div className="result-card-content">{report.realNatureInsight}</div>
-                  </div>
-                )}
-
-                {/* Final Verdict */}
-                {report.finalVerdict && (
-                  <div className="result-card result-card--verdict">
-                    <div className="result-card-title">🔮 THE FINAL VERDICT</div>
-                    <div className="result-card-content">{report.finalVerdict}</div>
-                    {(report.player1Insight || report.player2Insight || report.player1Profile || report.player2Profile) && (
-                      <div className="result-profiles">
-                        <p>
-                          <strong>
-                            {report.player1Gender === 'female' ? '👩' : report.player1Gender === 'male' ? '👨' : '⚡'}{' '}
-                            {hostName}:
-                          </strong>{' '}
-                          {report.player1Insight || report.player1Profile}
-                        </p>
-                        <p>
-                          <strong>
-                            {report.player2Gender === 'female' ? '👩' : report.player2Gender === 'male' ? '👨' : '⚡'}{' '}
-                            {guestName}:
-                          </strong>{' '}
-                          {report.player2Insight || report.player2Profile}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="home-footer result-share-footer">
-              <button
-                className="footer-about-link"
-                onClick={handleShareApp}
-                id="result-share-app-link"
-              >
-                🔗 <strong>Share App</strong>
-              </button>
-            </div>
-
-          </>
+          </div>
         )}
+
+        {isInterrupted && !room.resultType && room.status !== 'ABANDONED' && (
+          <div className="interrupted-banner">
+            <div className="interrupted-title">
+              {room.leftBy === 'both'
+                ? 'Both players left'
+                : room.leftBy === session.role
+                ? 'You left early'
+                : 'Opponent left early'}
+            </div>
+            <div className="interrupted-text">
+              {completed}/{totalQuestions} rounds counted.
+            </div>
+          </div>
+        )}
+
+        <div className="result-dashboard result-dashboard--clean">
+          <div className="result-hero-card result-hero-card--wide result-hero-card--clean">
+            <div className="result-hero-visual">
+              <div className="result-mascot-container">
+                <TigerMascot
+                  mood={isInterrupted ? 'opponentLeft' : matchPct >= 80 ? 'resultHigh' : matchPct >= 50 ? 'resultMedium' : 'resultLow'}
+                  position="result"
+                  size="lg"
+                  showSpeech={false}
+                />
+              </div>
+              <AnimatedCompatibilityScore value={matchPct} />
+            </div>
+
+            <div className="result-hero-summary">
+              <div className="result-matchup-names">
+                {hostName} <span className="result-matchup-cross">⚡</span> {guestName}
+              </div>
+              <div className="result-headline">
+                {report?.headline || 'Same brain, different chaos'}
+              </div>
+              <div className="result-score-sub result-score-sub--compact">
+                <span><strong>{completed}</strong>/{totalQuestions} rounds</span>
+                <span><strong>{matches}</strong> matches</span>
+                <span><strong>{matchPct}%</strong> sync</span>
+              </div>
+              {roundRecapItems.length > 0 && (
+                <div className="result-round-recap-strip" aria-label="Round by round result recap">
+                  {roundRecapItems.map((round) => (
+                    <span
+                      key={round.roundNumber}
+                      className={`result-round-dot ${round.result === 'MATCH' ? 'result-round-dot--match' : 'result-round-dot--miss'}`}
+                      title={`Round ${round.roundNumber}: ${round.result === 'MATCH' ? 'Match' : 'No match'}`}
+                    >
+                      {round.roundNumber}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {resultHighlights.length > 0 && (
+          <div className="result-glance-grid" aria-label="Result highlights">
+            {resultHighlights.slice(0, 3).map((item) => (
+              <div className="result-glance-card" key={item.label}>
+                <span>{item.label}</span>
+                <strong>{item.value}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {resultActions}
 
         {/* Toast feedback */}
         {toast && <div className="toast-notification">{toast}</div>}

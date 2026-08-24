@@ -52,14 +52,14 @@ export function RevealScreen({
         {/* Double Points Special Banner */}
         {roundType === 'DOUBLE_POINTS' && isMatch && (
           <div className="reveal-double-badge">
-            🔥 DOUBLE POINTS (+2) EARNED!
+            2x Match
           </div>
         )}
 
         {/* Chaos Round Banner */}
         {roundType === 'CHAOS' && (
           <div className="reveal-chaos-badge">
-            ⚠️ CHAOS ROUND VERDICT
+            Chaos
           </div>
         )}
 
@@ -69,7 +69,7 @@ export function RevealScreen({
             mood={isMatch ? 'match' : roundType === 'CHAOS' ? 'chaos' : 'noMatch'}
             position="reveal"
             size="lg"
-            showSpeech={true}
+            showSpeech={false}
           />
         </div>
 
@@ -108,20 +108,20 @@ export function RevealScreen({
         {/* Prediction Outcome (If Prediction Round) */}
         {(hostPrediction || guestPrediction) && (
           <div className="reveal-predictions-card">
-            <div className="reveal-predictions-title">🧠 MIND READER PREDICTIONS</div>
+            <div className="reveal-predictions-title">Predictions</div>
             <div className="reveal-predictions-row">
               <div className="reveal-pred-item">
                 <span className="pred-who">{hostName} guessed:</span>
                 <span className="pred-val">"{hostPrediction ?? '—'}"</span>
                 <span className={`pred-status pred-status--${hostPredictionResult === 'CORRECT' ? 'correct' : 'wrong'}`}>
-                  {hostPredictionResult === 'CORRECT' ? '🎯 NAILED IT' : '❌ MISSED'}
+                  {hostPredictionResult === 'CORRECT' ? 'Correct' : 'Missed'}
                 </span>
               </div>
               <div className="reveal-pred-item">
                 <span className="pred-who">{guestName} guessed:</span>
                 <span className="pred-val">"{guestPrediction ?? '—'}"</span>
                 <span className={`pred-status pred-status--${guestPredictionResult === 'CORRECT' ? 'correct' : 'wrong'}`}>
-                  {guestPredictionResult === 'CORRECT' ? '🎯 NAILED IT' : '❌ MISSED'}
+                  {guestPredictionResult === 'CORRECT' ? 'Correct' : 'Missed'}
                 </span>
               </div>
             </div>
@@ -129,7 +129,7 @@ export function RevealScreen({
         )}
 
         {/* Auto-advance notice */}
-        <div className="reveal-next">Next round incoming…</div>
+        <div className="reveal-next">Next round</div>
       </div>
     </div>
   );

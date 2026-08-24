@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { TigerMascot } from './TigerMascot';
 
 type AnswerVariant = 'a' | 'b';
 
@@ -21,10 +22,8 @@ interface SplitAnswerLayoutProps {
   optionB: string;
   roundLabel: string;
   category?: string;
-  prompt: string;
   scoreLabel: string;
   roundBadgeLabel?: string;
-  roundBadgeVariant?: string;
   scenario?: string;
   selectedChoice: string | null;
   disabled: boolean;
@@ -38,13 +37,6 @@ interface SplitAnswerLayoutProps {
   predictionStep?: 1 | 2;
   opponentName?: string;
   onSelect: (choice: string, variant: AnswerVariant) => void;
-}
-
-function scenarioSizeClass(scenario?: string) {
-  if (!scenario) return '';
-  if (scenario.length < 75) return 'split-answer-context--hero';
-  if (scenario.length < 130) return 'split-answer-context--lg';
-  return 'split-answer-context--md';
 }
 
 function getCategoryIcon(category?: string) {
@@ -71,6 +63,7 @@ interface AnswerPanelProps {
   revealPickedByOpponent: boolean;
   disabled: boolean;
   stepPrefix?: string;
+  timer?: ReactNode;
   onSelect: (choice: string, variant: AnswerVariant) => void;
 }
 
@@ -85,6 +78,7 @@ function AnswerPanel({
   revealPickedByOpponent,
   disabled,
   stepPrefix,
+  timer,
   onSelect,
 }: AnswerPanelProps) {
   const classes = [
@@ -117,9 +111,22 @@ function AnswerPanel({
           </span>
         )}
         <span className={`split-answer-panel__label ${answerLengthClass(label)}`.trim()}>{label}</span>
+        {timer && (
+          <span className="split-answer-panel__timer">
+            {timer}
+          </span>
+        )}
       </span>
     </button>
   );
+}
+
+function getRoundProgress(roundLabel: string) {
+  const [currentRaw, totalRaw] = roundLabel.split('/').map((part) => Number(part.trim()));
+  const current = Number.isFinite(currentRaw) ? currentRaw : 0;
+  const total = Number.isFinite(totalRaw) && totalRaw > 0 ? totalRaw : 0;
+  const progress = total > 0 ? Math.min(100, Math.max(0, (current / total) * 100)) : 0;
+  return { current, total, progress };
 }
 
 export function SplitAnswerLayout({
@@ -127,10 +134,8 @@ export function SplitAnswerLayout({
   optionB,
   roundLabel,
   category,
-  prompt,
   scoreLabel,
   roundBadgeLabel,
-  roundBadgeVariant = 'situational',
   scenario,
   selectedChoice,
   disabled,
@@ -152,17 +157,18 @@ export function SplitAnswerLayout({
   const revealPickedA = revealChoices.includes(optionA);
   const revealPickedB = revealChoices.includes(optionB);
   const categoryIcon = getCategoryIcon(category);
+  const roundProgress = getRoundProgress(roundLabel);
 
   let stepPrefixA: string | undefined;
   let stepPrefixB: string | undefined;
 
   if (isPredictionRound) {
     if (predictionStep === 1) {
-      stepPrefixA = `🔮 GUESS: ${opponentName || 'Partner'} WILL PICK`;
-      stepPrefixB = `🔮 GUESS: ${opponentName || 'Partner'} WILL PICK`;
+      stepPrefixA = `${opponentName || 'Partner'}`;
+      stepPrefixB = `${opponentName || 'Partner'}`;
     } else if (predictionStep === 2) {
-      stepPrefixA = `🎯 YOUR OWN REAL ANSWER`;
-      stepPrefixB = `🎯 YOUR OWN REAL ANSWER`;
+      stepPrefixA = 'You';
+      stepPrefixB = 'You';
     }
   }
 
@@ -183,45 +189,52 @@ export function SplitAnswerLayout({
   return (
     <section className="split-answer-layout" aria-label="Choose one answer">
       <div className="split-answer-meta" aria-label={`${roundLabel}${category ? `, ${category}` : ''}`}>
-        {roundBadgeLabel && (
-          <div className={`game-round-badge game-round-badge--${roundBadgeVariant}`}>
-            {roundBadgeLabel}
-          </div>
-        )}
-        <div className="split-answer-round-pill">
-          <span>{roundLabel}</span>
-          {category && (
-            <span className="split-answer-category">
-              {categoryIcon && (
-                <span className="split-answer-category__icon" aria-hidden="true">
-                  {categoryIcon}
-                </span>
-              )}
-              <span>{category}</span>
+        <div className="split-answer-statusbar">
+          <div className="split-answer-progress" aria-label={`Round ${roundLabel}`}>
+            <span className="split-answer-progress__track" aria-hidden="true">
+              <span
+                className="split-answer-progress__fill"
+                style={{ '--round-progress': `${roundProgress.progress}%` } as CSSProperties}
+              />
             </span>
-          )}
-        </div>
-        <div className="split-answer-question-card">
-          {countdown && (
-            <div className="split-answer-countdown split-answer-countdown--ring">
-              {countdown}
-            </div>
-          )}
-          <div className="split-answer-question-copy">
-            {scenario && (
-              <div className={`split-answer-context ${scenarioSizeClass(scenario)}`}>
-                {scenario}
-              </div>
+            <span className="split-answer-progress__text">
+              {roundProgress.total > 0 ? `${roundProgress.current}/${roundProgress.total}` : roundLabel}
+            </span>
+          </div>
+
+          <div className="split-answer-status-copy">
+            {roundBadgeLabel && (
+              <span className="split-answer-mode-text">{roundBadgeLabel}</span>
             )}
-            <div className="split-answer-prompt">{prompt}</div>
+            {category && (
+              <span className="split-answer-category">
+                {categoryIcon && (
+                  <span className="split-answer-category__icon" aria-hidden="true">
+                    {categoryIcon}
+                  </span>
+                )}
+                <span>{category}</span>
+              </span>
+            )}
+            {scenario && (
+              <span className="split-answer-scenario-inline">{scenario}</span>
+            )}
             {predictionNotice}
           </div>
-        </div>
-      </div>
 
-      <div className="split-answer-score" aria-label={`${scoreLabel} matched`}>
-        <span aria-hidden="true">⚡</span>
-        <strong>{scoreLabel}</strong>
+          <div className="split-answer-score" aria-label={`${scoreLabel} matched`}>
+            <span aria-hidden="true">⚡</span>
+            <strong>{scoreLabel}</strong>
+          </div>
+        </div>
+
+        <TigerMascot
+          mood={selectedChoice ? 'waiting' : 'focused'}
+          position="game"
+          size="sm"
+          showSpeech={false}
+          className="split-answer-tiger"
+        />
       </div>
 
       <div className="split-answer-panels">
@@ -250,6 +263,7 @@ export function SplitAnswerLayout({
           revealPickedByOpponent={opponentRevealChoice === optionB}
           disabled={disabled}
           stepPrefix={stepPrefixB}
+          timer={countdown}
           onSelect={handleSelect}
         />
       </div>

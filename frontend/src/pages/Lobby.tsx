@@ -106,13 +106,13 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
             mood="waiting"
             position="lobby"
             size="md"
-            showSpeech={true}
+            showSpeech={false}
           />
         </div>
 
         {/* Lobby ticket */}
         <div className="lobby-ticket">
-          <div className="ticket-label">YOUR ROOM</div>
+          <div className="ticket-label">Room</div>
           <button
             type="button"
             className="ticket-code ticket-code--copy"
@@ -132,7 +132,7 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
               </span>
               <span className="lobby-player-slot-copy">
                 <strong>{session.playerName || 'Player 1'}</strong>
-                <small>HOST CONNECTED</small>
+                <small>Host</small>
               </span>
             </div>
 
@@ -142,14 +142,14 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
               </span>
               <span className="lobby-player-slot-copy">
                 <strong>{connectedRoom?.guestPlayerName || 'Player 2'}</strong>
-                <small>{connectedRoom?.guestPlayerName ? 'JOINED. STARTING...' : 'WAITING TO JOIN'}</small>
+                <small>{connectedRoom?.guestPlayerName ? 'Joined' : 'Waiting'}</small>
               </span>
             </div>
           </div>
 
           <div className="ticket-waiting">
             <div className={`ticket-dot ${connectedRoom?.guestPlayerName ? 'ticket-dot--connected' : ''}`} aria-hidden="true" />
-            {connectedRoom?.guestPlayerName ? 'PLAYER 2 CONNECTED!' : 'WAITING FOR PLAYER 2…'}
+            {connectedRoom?.guestPlayerName ? 'Ready' : 'Waiting for player 2'}
           </div>
         </div>
 
@@ -160,7 +160,7 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
             onClick={handleCopyInvite}
             id="copy-invite-link-btn"
           >
-            {copyStatus === 'copied' ? 'COPIED' : '📋 COPY INVITE LINK'}
+            {copyStatus === 'copied' ? 'Copied' : 'Copy Link'}
           </button>
           <a
             className="btn btn--whatsapp lobby-action-btn"
@@ -169,7 +169,7 @@ export function Lobby({ session, onGameStart, onCancel }: LobbyProps) {
             rel="noopener noreferrer"
             id="whatsapp-invite-btn"
           >
-            💬 INVITE ON WHATSAPP
+            WhatsApp
           </a>
         </div>
 

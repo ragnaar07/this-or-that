@@ -17,12 +17,10 @@ export function SplitAnswerMock() {
         <SplitAnswerLayout
           optionA="Masala chai in the rain"
           optionB="Late-night dhaba run"
-          roundLabel="ROUND 1 OF 20"
+          roundLabel="1/20"
           category="INDIAN EVERYDAY LIFE"
-          prompt="PICK ONE — FAST!"
           scoreLabel="7/12"
-          roundBadgeLabel="⚡ QUICK PICK (10s)"
-          roundBadgeVariant="quick"
+          roundBadgeLabel="Quick"
           selectedChoice={null}
           disabled={false}
           onSelect={() => undefined}
@@ -32,6 +30,7 @@ export function SplitAnswerMock() {
               hasAnswered={false}
               timeLimit={10}
               format="QUICK"
+              variant="bar"
             />
           }
         />

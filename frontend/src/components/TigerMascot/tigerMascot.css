@@ -107,7 +107,7 @@
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  background: #ffffff;
+  background: color-mix(in srgb, var(--color-surface, #15151f) 94%, #ffffff 6%);
   border: 2px solid var(--color-border);
   border-radius: 16px;
   padding: 6px 14px;
@@ -142,7 +142,7 @@
   transform: translateX(-50%) translateY(-2px);
   border-width: 6px 6px 0;
   border-style: solid;
-  border-color: #ffffff transparent transparent;
+  border-color: color-mix(in srgb, var(--color-surface, #15151f) 94%, #ffffff 6%) transparent transparent;
   display: block;
   width: 0;
   z-index: 1;
@@ -152,7 +152,7 @@
   font-family: var(--font);
   font-size: 0.78rem;
   font-weight: 800;
-  color: var(--color-text);
+  color: var(--color-text, #f5f5fa);
   line-height: 1.25;
   letter-spacing: 0.2px;
   display: block;

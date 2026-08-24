@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { KundaliMilanReport, KootaResult } from '../../utils/kundaliEngine';
 import {
   KundaliActionRow,
-  KundaliStepDots,
   KundaliSwipeSurface,
   KundaliTouchTabs,
   type KundaliTouchTabItem,
@@ -28,17 +27,12 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
   ];
 
   const reportTabs: KundaliTouchTabItem<KundaliReportTabId>[] = [
-    { id: 'kootas', buttonId: 'km-tab-kootas', icon: '📊', title: '8 Kootas', subtitle: '36 Gun', tone: 'violet' },
-    { id: 'swabhav', buttonId: 'km-tab-swabhav', icon: '🧘', title: 'Swabhav', subtitle: 'Nature', tone: 'pink' },
-    { id: 'similarities', buttonId: 'km-tab-similarities', icon: '🤝', title: 'Similarities', subtitle: 'Sync', tone: 'game' },
-    { id: 'planets', buttonId: 'km-tab-planets', icon: '🪐', title: 'Planets', subtitle: 'Data', tone: 'gold' },
-    { id: 'doshas', buttonId: 'km-tab-doshas', icon: '🛡️', title: 'Dosha', subtitle: 'Advice', tone: 'kundali' },
+    { id: 'kootas', buttonId: 'km-tab-kootas', icon: '📊', title: 'Koota', tone: 'violet' },
+    { id: 'swabhav', buttonId: 'km-tab-swabhav', icon: '🧘', title: 'Nature', tone: 'pink' },
+    { id: 'similarities', buttonId: 'km-tab-similarities', icon: '🤝', title: 'Same', tone: 'game' },
+    { id: 'planets', buttonId: 'km-tab-planets', icon: '🪐', title: 'Planets', tone: 'gold' },
+    { id: 'doshas', buttonId: 'km-tab-doshas', icon: '🛡️', title: 'Advice', tone: 'kundali' },
   ];
-
-  const reportSteps = reportTabs.map((tab) => ({
-    id: tab.id,
-    label: `${tab.title} ${tab.subtitle ?? ''}`.trim(),
-  }));
 
   const activeTabIndex = reportTabs.findIndex((tab) => tab.id === activeTab);
 
@@ -90,9 +84,8 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           onClick={onReset}
           id="km-result-back-btn"
         >
-          ← Edit Birth Details
+          Edit
         </button>
-        <span className="kundali-report-timestamp">Astronomy Engine Verified ✨</span>
       </div>
 
       {/* Main Score Hero Card */}
@@ -148,13 +141,6 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
         itemClassName="kundali-result-tab"
       />
 
-      <KundaliStepDots
-        items={reportSteps}
-        activeId={activeTab}
-        onChange={handleResultTabChange}
-        ariaLabel="Kundali report section steps"
-      />
-
       <KundaliSwipeSurface
         className="kundali-report-swipe-stage"
         ariaLabel="Kundali report details"
@@ -167,11 +153,6 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           ============================================================ */}
       {activeTab === 'kootas' && (
         <div className="kundali-tab-content fade-in">
-          <div className="tab-intro-card">
-            <h3>📊 Detailed Ashtakoot Milan Breakdown (Total 36 Gunas)</h3>
-            <p>Vedic Jyotish & Astronomy evaluate compatibility across 8 fundamental dimensions of life:</p>
-          </div>
-
           <div className="kootas-list">
             {kootas.map((k: KootaResult) => (
               <div key={k.id} className={`koota-card koota-card--${k.status.toLowerCase()}`}>
@@ -217,11 +198,6 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           ============================================================ */}
       {activeTab === 'swabhav' && (
         <div className="kundali-tab-content fade-in">
-          <div className="tab-intro-card">
-            <h3>🧘 Dono Ka Swabhaaw & Personality Breakdown</h3>
-            <p>Astrological elements, planetary lords, and Nakshatra archetypes reveal natural behavioral patterns.</p>
-          </div>
-
           {/* Person 1 Card */}
           <div className="swabhav-profile-card">
             <div className="swabhav-card-header">
@@ -299,14 +275,9 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           ============================================================ */}
       {activeTab === 'similarities' && (
         <div className="kundali-tab-content fade-in">
-          <div className="tab-intro-card">
-            <h3>🤝 Kya Similarities Hain & Kya Vibhinnata Hai</h3>
-            <p>Understanding shared strengths and complementary differences builds an unbreakable partnership.</p>
-          </div>
-
           {/* Similarities List */}
           <div className="insights-block">
-            <h4 className="insights-heading green-text">✨ Deep Similarities & Common Traits</h4>
+            <h4 className="insights-heading green-text">Similarities</h4>
             <div className="insights-list">
               {similarities.map((s, idx) => (
                 <div key={idx} className="insight-pill insight-pill--similarity">
@@ -318,7 +289,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
 
           {/* Differences / Growth Areas */}
           <div className="insights-block">
-            <h4 className="insights-heading orange-text">⚖️ Complementary Differences & Balance</h4>
+            <h4 className="insights-heading orange-text">Differences</h4>
             <div className="insights-list">
               {differences.map((d, idx) => (
                 <div key={idx} className="insight-pill insight-pill--difference">
@@ -335,11 +306,6 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           ============================================================ */}
       {activeTab === 'planets' && (
         <div className="kundali-tab-content fade-in">
-          <div className="tab-intro-card">
-            <h3>🪐 Celestial Positions & Astronomical Details</h3>
-            <p>Computed using Sidereal Lahiri Ayanamsa and precise astronomical ephemeris.</p>
-          </div>
-
           <div className="astro-table-wrapper" data-no-swipe="true">
             <table className="astro-comparison-table">
               <thead>
@@ -405,7 +371,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           </div>
 
           <div className="planetary-synergy-card">
-            <h4>🌟 Cosmic Synergy Highlights</h4>
+            <h4>Highlights</h4>
             <ul>
               <li><strong>Moon Friendship:</strong> {planetarySynergy.moonFriendship}</li>
               <li><strong>Element Harmony:</strong> {planetarySynergy.elementHarmony}</li>
@@ -421,11 +387,6 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           ============================================================ */}
       {activeTab === 'doshas' && (
         <div className="kundali-tab-content fade-in">
-          <div className="tab-intro-card">
-            <h3>🛡️ Dosha Analysis & Relationship Wisdom</h3>
-            <p>Clear breakdown of traditional dosha factors with practical guidance.</p>
-          </div>
-
           <div className="dosha-warning-chip-row" aria-label="Dosha warning summary">
             {doshaWarnings.map((warning) => (
               <div key={warning.id} className="dosha-warning-chip" title={warning.text}>
@@ -439,7 +400,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
           </div>
 
           <div className="remedies-card">
-            <h4>✨ Astrological Guidance & Golden Rules</h4>
+            <h4>Guidance</h4>
             <div className="advice-list">
               {relationshipAdvice.map((a, i) => (
                 <div key={i} className="advice-item">
@@ -467,7 +428,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
             onClick={handleShare}
             id="km-share-btn"
           >
-            {copied ? '✅ COPIED TO CLIPBOARD!' : '📤 SHARE KUNDALI MATCH'}
+            {copied ? 'Copied' : 'Share'}
           </button>
         </KundaliActionRow>
 
@@ -478,7 +439,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
             onClick={onReset}
             id="km-recalculate-btn"
           >
-            🔄 NAYA KUNDALI MILAN KAREIN
+            New Kundali
           </button>
         </KundaliActionRow>
 
@@ -490,7 +451,7 @@ export function KundaliResultView({ report, onReset, onStartGame }: KundaliResul
               onClick={onStartGame}
               id="km-play-game-btn"
             >
-              🎮 PLAY THIS ⚡ THAT TOGETHER (TEST SYNC!)
+              Play Together
             </button>
           </KundaliActionRow>
         )}

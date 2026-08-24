@@ -16,7 +16,6 @@ import { ErrorMessage } from '../ErrorMessage';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   KundaliActionRow,
-  KundaliStepDots,
   KundaliSwipeSurface,
   KundaliTouchTabs,
   type KundaliTouchTabItem,
@@ -240,7 +239,6 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
       buttonId: 'km-tab-person1',
       icon: p1Gender === 'female' ? '👩' : p1Gender === 'male' ? '👨' : '⚡',
       title: p1Name.trim() || (lang === 'hi' ? 'आप (Person 1)' : 'Person 1'),
-      subtitle: t.person1Subtitle,
       tone: 'violet',
     },
     {
@@ -248,14 +246,8 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
       buttonId: 'km-tab-person2',
       icon: p2Gender === 'female' ? '👩' : p2Gender === 'male' ? '👨' : '⚡',
       title: p2Name.trim() || (lang === 'hi' ? 'पार्टनर' : 'Partner'),
-      subtitle: t.person2Subtitle,
       tone: 'pink',
     },
-  ];
-
-  const personSteps = [
-    { id: 'p1' as const, label: lang === 'hi' ? 'अपनी जन्म जानकारी' : 'Your birth details' },
-    { id: 'p2' as const, label: lang === 'hi' ? 'पार्टनर की जन्म जानकारी' : 'Partner birth details' },
   ];
 
   const isMatchReady =
@@ -407,14 +399,6 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
         ariaLabel={lang === 'hi' ? 'कुंडली व्यक्ति चयन' : 'Kundali person selector'}
         className="kundali-person-nav"
         itemClassName="kundali-person-pill"
-        centerNode={<span className="kundali-nav-spark">❤️ ⚡</span>}
-      />
-
-      <KundaliStepDots
-        items={personSteps}
-        activeId={activePerson}
-        onChange={handlePersonChange}
-        ariaLabel={lang === 'hi' ? 'कुंडली फॉर्म चरण' : 'Kundali form steps'}
       />
 
       <KundaliSwipeSurface
@@ -427,11 +411,6 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
       {/* PERSON 1 FORM SECTION */}
       {activePerson === 'p1' && (
         <div className="kundali-pane fade-in">
-          <div className="kundali-section-header">
-            <span className="section-badge">PERSON 1</span>
-            <h3 className="section-title">{t.person1Title}</h3>
-          </div>
-
           <div className="input-group">
             <div className={`floating-field ${p1Name ? 'is-filled' : ''}`}>
               <input
@@ -551,7 +530,7 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
               )}
             </div>
             <span className="input-hint">
-              {p1Searching ? '⚡ Searching GPS...' : (lang === 'hi' ? 'तहसील / ज़िला / शहर लिखें' : 'Type Tehsil / District / City')}
+              {p1Searching ? (lang === 'hi' ? 'खोज रहे हैं...' : 'Searching...') : (lang === 'hi' ? 'शहर / ज़िला' : 'City or district')}
             </span>
 
             {p1ShowCityDropdown && p1CityResults.length > 0 && (
@@ -584,18 +563,13 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
               </div>
             )}
 
-            {/* GPS & Astronomical Precision Verified Card */}
             <div className="location-accuracy-badge">
               <span className="acc-dot" />
               <div className="acc-details">
                 <span className="acc-title">
                   <strong>{p1City.name}</strong>
-                  {p1City.tehsil && <span> • <em>Tehsil:</em> {p1City.tehsil}</span>}
-                  {p1City.district && <span> • <em>District:</em> {p1City.district}</span>}
+                  {p1City.district && <span> • {p1City.district}</span>}
                   {p1City.state && <span> ({p1City.state})</span>}
-                </span>
-                <span className="acc-coords">
-                  🎯 GPS Precision: {p1City.lat.toFixed(4)}° N, {p1City.lng.toFixed(4)}° E • Timezone: UTC {p1City.timezone >= 0 ? `+${p1City.timezone}` : p1City.timezone}h
                 </span>
               </div>
             </div>
@@ -608,7 +582,7 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
               onClick={handleContinueToPartner}
               id="km-next-to-partner"
             >
-              {t.continueToPartner} ({p2Name.trim() || (lang === 'hi' ? 'पार्टनर' : 'Person 2')})
+              {lang === 'hi' ? 'आगे' : 'Next'}
             </button>
           </KundaliActionRow>
         </div>
@@ -617,11 +591,6 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
       {/* PERSON 2 FORM SECTION */}
       {activePerson === 'p2' && (
         <div className="kundali-pane fade-in">
-          <div className="kundali-section-header">
-            <span className="section-badge section-badge--pink">PERSON 2</span>
-            <h3 className="section-title">{t.person2Title}</h3>
-          </div>
-
           <div className="input-group">
             <div className={`floating-field ${p2Name ? 'is-filled' : ''}`}>
               <input
@@ -741,7 +710,7 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
               )}
             </div>
             <span className="input-hint">
-              {p2Searching ? '⚡ Searching GPS...' : (lang === 'hi' ? 'तहसील / ज़िला / शहर लिखें' : 'Type Tehsil / District / City')}
+              {p2Searching ? (lang === 'hi' ? 'खोज रहे हैं...' : 'Searching...') : (lang === 'hi' ? 'शहर / ज़िला' : 'City or district')}
             </span>
 
             {p2ShowCityDropdown && p2CityResults.length > 0 && (
@@ -774,18 +743,13 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
               </div>
             )}
 
-            {/* GPS & Astronomical Precision Verified Card */}
             <div className="location-accuracy-badge">
               <span className="acc-dot" />
               <div className="acc-details">
                 <span className="acc-title">
                   <strong>{p2City.name}</strong>
-                  {p2City.tehsil && <span> • <em>Tehsil:</em> {p2City.tehsil}</span>}
-                  {p2City.district && <span> • <em>District:</em> {p2City.district}</span>}
+                  {p2City.district && <span> • {p2City.district}</span>}
                   {p2City.state && <span> ({p2City.state})</span>}
-                </span>
-                <span className="acc-coords">
-                  🎯 GPS Precision: {p2City.lat.toFixed(4)}° N, {p2City.lng.toFixed(4)}° E • Timezone: UTC {p2City.timezone >= 0 ? `+${p2City.timezone}` : p2City.timezone}h
                 </span>
               </div>
             </div>
@@ -798,7 +762,7 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
               onClick={() => handlePersonChange('p1')}
               id="km-back-to-p1"
             >
-              {t.backToPerson1} ({p1Name.trim() || (lang === 'hi' ? 'आप' : 'You')})
+              {lang === 'hi' ? 'पीछे' : 'Back'}
             </button>
           </KundaliActionRow>
         </div>
@@ -819,7 +783,7 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
           {loading ? (
             <span className="spinner" style={{ width: 22, height: 22, borderWidth: 2 }} />
           ) : (
-            t.calcMatchBtn
+            lang === 'hi' ? 'मिलान देखें' : 'Match Kundali'
           )}
         </button>
       </KundaliActionRow>
@@ -940,10 +904,6 @@ export function KundaliForm({ onMatchCalculated }: KundaliFormProps) {
           </div>
         </div>
       )}
-
-      <div className="kundali-footer-badge">
-        <span>🪐 Exact District & Tehsil GPS Coordinates • 100% Astronomical Sidereal Lahiri Ayanamsa</span>
-      </div>
     </div>
   );
 }

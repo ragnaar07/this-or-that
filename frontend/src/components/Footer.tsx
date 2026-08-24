@@ -12,6 +12,9 @@ interface FooterProps {
 
 export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp }: FooterProps) {
   const { t, lang } = useLanguage();
+  const shortDescription = lang === 'hi'
+    ? 'इंस्टिंक्ट मैचिंग और कुंडली सिंक.'
+    : 'Instinct matching and Kundali sync.';
   const [visitorCount, setVisitorCount] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('tt_visitor_count');
@@ -98,54 +101,27 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp
   }
 
   return (
-    <footer className="pro-footer" role="contentinfo">
-      {/* Top Banner: Brand + Live Synchronicity Counter */}
+    <footer className="pro-footer pro-footer--minimal" role="contentinfo">
       <div className="pro-footer-top">
         <div className="pro-footer-brand-col">
           <div className="pro-footer-logo">
             <SynqLogo size="sm" showText={true} />
           </div>
           <p className="pro-footer-description">
-            {t.footerDesc}
+            {shortDescription}
           </p>
         </div>
 
-        <div className="pro-footer-counter-card">
-          <div className="pro-counter-indicator">
-            <span className="pro-pulse-dot" />
-            <span className="pro-counter-label">{lang === 'hi' ? 'लाइव सिंक काउंटर' : 'LIVE SYNCHRONICITY'}</span>
-          </div>
-          <div className="pro-counter-number-row">
-            <span className={`pro-count-number ${isIncrementing ? 'bump' : ''}`}>
-              {visitorCount.toLocaleString()}
-            </span>
-            <span className="pro-count-sub">{t.footerMindsSynced}</span>
-          </div>
+        <div className="pro-footer-live-stat" aria-label={`${visitorCount.toLocaleString()} ${t.footerMindsSynced}`}>
+          <span className="pro-pulse-dot" aria-hidden="true" />
+          <span className={`pro-count-number ${isIncrementing ? 'bump' : ''}`}>
+            {visitorCount.toLocaleString()}
+          </span>
+          <span className="pro-count-sub">{t.footerMindsSynced}</span>
         </div>
       </div>
 
-      {/* Trust & Scientific Architecture Badges */}
-      <div className="pro-footer-badges">
-        <div className="pro-badge-item">
-          <span className="pro-badge-icon">⚡</span>
-          <span>{lang === 'hi' ? 'इंस्टिंक्ट साइकोलॉजी' : 'Instinct Psychology'}</span>
-        </div>
-        <div className="pro-badge-item">
-          <span className="pro-badge-icon">🪐</span>
-          <span>{lang === 'hi' ? 'लाहिरी अयनांश एस्ट्रोनॉमी' : 'Swiss Ephemeris Astronomy'}</span>
-        </div>
-        <div className="pro-badge-item">
-          <span className="pro-badge-icon">🔒</span>
-          <span>{lang === 'hi' ? '100% निजी एवं सुरक्षित' : 'End-to-End Private'}</span>
-        </div>
-        <div className="pro-badge-item">
-          <span className="pro-badge-icon">🇮🇳</span>
-          <span>{lang === 'hi' ? 'भारत में निर्मित' : 'Engineered in India'}</span>
-        </div>
-      </div>
-
-      {/* Navigation Links */}
-      <div className="pro-footer-links-row">
+      <nav className="pro-footer-links-row" aria-label="Footer navigation">
         {onOpenHowToPlay && (
           <button
             type="button"
@@ -173,7 +149,7 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp
             onClick={onOpenKundali}
             id="pro-footer-kundali"
           >
-            🪐 {t.kundaliTitle}
+            {t.kundaliTitle}
           </button>
         )}
         <button
@@ -182,13 +158,12 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp
           onClick={handleDefaultShare}
           id="pro-footer-share"
         >
-          🔗 {lang === 'hi' ? 'ऐप शेयर करें' : 'Share App'}
+          {lang === 'hi' ? 'ऐप शेयर करें' : 'Share'}
         </button>
-      </div>
+      </nav>
 
-      {/* Bottom Meta & Copyright */}
       <div className="pro-footer-bottom">
-        <span>© {new Date().getFullYear()} {t.footerRights}</span>
+        <span>© {new Date().getFullYear()} SYNQ</span>
       </div>
     </footer>
   );

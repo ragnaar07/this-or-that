@@ -3,9 +3,6 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { Footer } from '../components/Footer';
 import { KundaliForm } from '../components/KundaliMilan/KundaliForm';
 import { KundaliResultView } from '../components/KundaliMilan/KundaliResultView';
-import { VedicAshtakootMandala } from '../components/KundaliMilan/VedicAshtakootMandala';
-import { MindSyncWaveVisual } from '../components/KundaliMilan/MindSyncWaveVisual';
-import { AstroTatvaGrid } from '../components/KundaliMilan/AstroTatvaGrid';
 import { SynqLogo } from '../components/SynqLogo';
 import { TigerMascot } from '../components/TigerMascot';
 import { useLanguage } from '../context/LanguageContext';
@@ -301,22 +298,18 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
 
         {flow === 'game' && (
           <section className="home-game-panel" aria-label="This or That game setup">
-            <div className="panel-mode-header panel-mode-header--game">
-              <div className="panel-mode-pill">
-                <span className="mode-pill-icon">🎮</span>
-                <span className="mode-pill-tag">{t.mode1Tag}</span>
+            <div className="flow-compact-hero flow-compact-hero--game">
+              <div>
+                <span className="flow-compact-kicker">THIS OR THAT</span>
+                <h2>This or That</h2>
               </div>
-              <h2 className="panel-mode-title">{t.mode1Title}</h2>
-              <p className="panel-mode-subtitle">{t.mode1Sub}</p>
+              <TigerMascot
+                mood="focused"
+                position="home"
+                size="sm"
+                showSpeech={false}
+              />
             </div>
-
-            <MindSyncWaveVisual />
-
-            <TigerMascot
-              mode="homepage"
-              interactive={true}
-              showSpeech={true}
-            />
 
             <div className="card home-game-card">
               <div className="home-mode-tabs" role="tablist">
@@ -510,25 +503,24 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
 
         {flow === 'kundali' && (
           <section className="home-kundali-panel" aria-label="Kundli matching">
-            <div className="panel-mode-header panel-mode-header--kundali">
-              <div className="panel-mode-pill panel-mode-pill--gold">
-                <span className="mode-pill-icon">🪐</span>
-                <span className="mode-pill-tag">{t.mode2Tag}</span>
+            <div className="flow-compact-hero flow-compact-hero--kundali">
+              <div>
+                <span className="flow-compact-kicker">KUNDALI</span>
+                <h2>Kundali</h2>
               </div>
-              <h2 className="panel-mode-title">{t.mode2Title}</h2>
-              <p className="panel-mode-subtitle">{t.mode2Sub}</p>
+              <TigerMascot
+                mood="curious"
+                position="home"
+                size="sm"
+                showSpeech={false}
+              />
             </div>
-
-            <VedicAshtakootMandala />
-            <AstroTatvaGrid />
 
             <div className="card home-kundali-card">
               <div className="kundali-card-top-title">
                 <div className="title-with-pill">
-                  <span className="title-astro-icon">🪐</span>
                   <h3 className="title-text">{t.kundaliTitle}</h3>
                 </div>
-                <span className="kundali-verified-badge">{t.kundaliVerified}</span>
               </div>
 
               {!kundaliReport ? (
