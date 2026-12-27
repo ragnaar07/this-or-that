@@ -30,6 +30,10 @@ export function isGeminiEnabled(): boolean {
   return Boolean(API_KEY && API_KEY.length > 5);
 }
 
+function normalizeQuestionText(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 /**
  * Enhanced Gemini Final Psychological & Compatibility Report
  */
@@ -151,7 +155,7 @@ export async function generateGeminiQuestion(
   try {
     const model = 'gemini-3.5-flash-lite';
     const avoidText = recentQuestions.length > 0
-      ? `Avoid these recently used questions or close variations: ${recentQuestions.slice(-8).join(' | ')}`
+      ? `Never repeat or closely paraphrase these recent questions: ${recentQuestions.slice(-15).join(' | ')}`
       : 'Use a fresh scenario that is not generic.';
     const prompt = `Generate one ${includeAdult ? 'hot, wild, late-night, non-explicit' : 'funny, relatable'} Indian cultural "This or That" dilemma for two friends playing a live two-player game:
 - Player 1: "${hostName}" (${hostGender})
@@ -189,14 +193,18 @@ Return ONLY a valid JSON object:
       const scenario = String(parsed.scenario || '').toLowerCase();
       const optionA = String(parsed.optionA);
       const optionB = String(parsed.optionB);
+      const recentSignatures = new Set(recentQuestions.map(normalizeQuestionText));
+      const repeatsRecentQuestion =
+        recentSignatures.has(normalizeQuestionText(optionA)) ||
+        recentSignatures.has(normalizeQuestionText(optionB));
       const isTooLong =
         scenario.length > 60 ||
         /[\r\n]/.test(parsed.scenario || '') ||
         optionA.trim().split(/\s+/).length > 7 ||
         optionB.trim().split(/\s+/).length > 7;
 
-      if (isTooLong) {
-        console.warn('[GEMINI AI QUESTION] Rejected oversized question');
+      if (repeatsRecentQuestion || isTooLong) {
+        console.warn('[GEMINI AI QUESTION] Rejected repeated or oversized question');
         return null;
       }
 

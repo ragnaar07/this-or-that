@@ -826,7 +826,7 @@ function selectRandomQuestion(
     ? candidates
     : pool.filter(item => !hasRecentQuestion(item, recentSigSet));
 
-  if (fallbackCandidates.length === 0) return pool[randomIndex(pool.length)];
+  if (fallbackCandidates.length === 0) return null;
 
   const recentCategoryCounts = new Map<string, number>();
   for (const category of recentCategories.slice(-5)) {
@@ -918,7 +918,10 @@ export function getInstantQuestion(
   }
 
   // 5. Ultimate Fallback
-  const fallback = ALL_QUESTIONS[randomIndex(ALL_QUESTIONS.length)];
+  const freshFallbacks = ALL_QUESTIONS.filter(item => !hasRecentQuestion(item, recentSigSet));
+  const fallback = freshFallbacks.length > 0
+    ? freshFallbacks[randomIndex(freshFallbacks.length)]
+    : ALL_QUESTIONS[randomIndex(ALL_QUESTIONS.length)];
   return formatOutputQuestion(fallback, targetFormat, targetType, timeLimit, actualRoundType);
 }
 
