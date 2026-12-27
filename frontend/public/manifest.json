@@ -1,7 +1,7 @@
 {
-  "name": "THIS ⚡ THAT — Match Minds",
-  "short_name": "THIS ⚡ THAT",
-  "description": "The viral multiplayer mind-matching & instinct synchronization game. Pick the same option without talking to score!",
+  "name": "THIS OR THAT — Free Online Game for Friends & Couples",
+  "short_name": "THIS OR THAT",
+  "description": "Play live This or That questions with a friend or partner. Create a private room and discover how closely your minds match.",
   "start_url": "/",
   "id": "/",
   "display": "standalone",

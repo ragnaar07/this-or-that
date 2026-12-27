@@ -4,7 +4,6 @@
 
 import {
   hashIp,
-  checkSameRoomIpCollision,
   registerPlayerPresence,
   handleHeartbeat,
   handlePlayerReconnect,
@@ -92,21 +91,14 @@ async function runPresenceTestSuite() {
     };
   }
 
-  // --- TEST 2: 1 Player Per IP in Same Room Collision ---
-  console.log('\n--- TEST 2: Same Room IP Collision & Different Rooms Allowance ---');
+  // --- TEST 2: Same-device room access ---
+  console.log('\n--- TEST 2: Same-device room access ---');
   const testRoomCode = 'TEST';
   const dummyRoom = createTestRoom(testRoomCode, 'host_p1', 'Host Player', hash1);
   setRoom(dummyRoom);
 
-  const collisionResult = checkSameRoomIpCollision(testRoomCode, hash1);
-  assert(!collisionResult.allowed, 'Same IP rejected in the same room');
-  assert(collisionResult.error === 'Ek device/network se already ek player game mein hai.', 'Returns exact Hindi error message');
-
-  const otherIpCheck = checkSameRoomIpCollision(testRoomCode, hashOther);
-  assert(otherIpCheck.allowed, 'Different IP allowed in the same room');
-
-  const differentRoomCollision = checkSameRoomIpCollision('ROOM2', hash1);
-  assert(differentRoomCollision.allowed, 'Same IP allowed in a different room');
+  assert(getRoom(testRoomCode)?.hostIpHash === hash1, 'Same-device room still stores host IP metadata');
+  assert(hash1 !== hashOther, 'Different IP hashes remain distinct');
 
   // --- TEST 3: Player Presence Registration & Heartbeat ---
   console.log('\n--- TEST 3: Player Presence Registration & Heartbeat ---');

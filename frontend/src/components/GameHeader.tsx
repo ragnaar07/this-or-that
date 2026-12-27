@@ -1,5 +1,3 @@
-import { SynqLogo } from './SynqLogo';
-
 interface GameHeaderProps {
   matches: number;
   total: number;
@@ -21,39 +19,31 @@ export function GameHeader({
 }: GameHeaderProps) {
   return (
     <header className="game-header">
-      <div className="header-left-group">
-        <div className="header-brand-icon">
-          <SynqLogo size="sm" showText={false} />
-        </div>
+      <div className="game-header__brand">
+        <span className="brand-mark">S</span>
+        <span>SYNQ</span>
+      </div>
+      <div className="game-header__context">
         {showMatchup && hostName && guestName ? (
-          <div className="header-matchup" aria-label={`Matchup: ${hostName} versus ${guestName}`}>
-            <span className="matchup-p1">{hostName}</span>
-            <span className="matchup-vs">⚡</span>
-            <span className="matchup-p2">{guestName}</span>
+          <div className="game-header__matchup" aria-label={`Matchup: ${hostName} versus ${guestName}`}>
+            <span>{hostName}</span>
+            <span aria-hidden="true">×</span>
+            <span>{guestName}</span>
           </div>
         ) : showScore ? (
-          <div className="score-pill" aria-label={`${matches} of ${total} rounds matched`}>
-            <span>{matches}</span> / {total} MATCHED
+          <div className="game-header__score" aria-label={`${matches} of ${total} rounds matched`}>
+            <strong>{matches}</strong><span>/ {total} sync</span>
           </div>
         ) : null}
       </div>
-
-      <div className="header-right-group">
-        {showScore && hostName && guestName && (
-          <div className="score-pill score-pill--mini" aria-label={`${matches} of ${total} rounds matched`}>
-            <span>{matches}</span>/{total}
-          </div>
-        )}
-        <button
-          className="leave-btn"
-          onClick={onLeave}
-          aria-label="Leave game and view results"
-          id="leave-game-btn"
-        >
-          <span className="leave-btn-icon" aria-hidden="true">🚪</span>
-          <span className="leave-btn-text">LEAVE</span>
-        </button>
-      </div>
+      <button
+        className="game-header__leave"
+        onClick={onLeave}
+        aria-label="Leave game and view results"
+        id="leave-game-btn"
+      >
+        Leave
+      </button>
     </header>
   );
 }

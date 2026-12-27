@@ -1,6 +1,5 @@
-import { useState, useEffect, useCallback, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PlayerSession, RoomState } from '../types/game';
-import { TigerMascot } from '../components/TigerMascot';
 import { shareResultCard } from '../utils/generateResultCard';
 import { api } from '../services/api';
 import { usePolling } from '../hooks/usePolling';
@@ -12,113 +11,59 @@ interface ResultProps {
   onGoHome: () => void;
 }
 
-interface AnimatedCompatibilityScoreProps {
-  value: number;
-}
-
 const REMATCH_POLL_INTERVAL_MS = 800;
 const REMATCH_WATCH_WINDOW_MS = 60_000;
 
-function easeOutCubic(t: number) {
-  return 1 - Math.pow(1 - t, 3);
+function easeOutCubic(value: number) {
+  return 1 - Math.pow(1 - value, 3);
 }
 
-function AnimatedCompatibilityScore({ value }: AnimatedCompatibilityScoreProps) {
-  const scoreRef = useRef<HTMLDivElement | null>(null);
-  const hasPlayedRef = useRef(false);
-  const frameRef = useRef<number | null>(null);
+function AnimatedFrequency({ value }: { value: number }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const hasPlayed = useRef(false);
   const [displayValue, setDisplayValue] = useState(0);
-  const [payoff, setPayoff] = useState<'confetti' | 'shake' | null>(null);
 
   useEffect(() => {
-    const node = scoreRef.current;
+    const node = ref.current;
     if (!node) return;
-
-    function startAnimation() {
-      if (hasPlayedRef.current) return;
-      hasPlayedRef.current = true;
-
+    const start = () => {
+      if (hasPlayed.current) return;
+      hasPlayed.current = true;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setDisplayValue(value);
         return;
       }
-
       const startedAt = performance.now();
-      const duration = 1200;
-
-      function tick(now: number) {
-        const progress = Math.min(1, (now - startedAt) / duration);
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / 1100);
         setDisplayValue(Math.round(value * easeOutCubic(progress)));
-
-        if (progress < 1) {
-          frameRef.current = window.requestAnimationFrame(tick);
-          return;
-        }
-
-        setDisplayValue(value);
-        if (value >= 70) {
-          setPayoff('confetti');
-          window.setTimeout(() => setPayoff(null), 1400);
-        } else if (value < 20) {
-          setPayoff('shake');
-          window.setTimeout(() => setPayoff(null), 700);
-        }
-      }
-
-      frameRef.current = window.requestAnimationFrame(tick);
-    }
-
+        if (progress < 1) window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+    };
     if (!('IntersectionObserver' in window)) {
-      startAnimation();
+      start();
       return;
     }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          startAnimation();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.55 }
-    );
-
-    observer.observe(node);
-
-    return () => {
-      observer.disconnect();
-      if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        start();
+        observer.disconnect();
       }
-    };
+    }, { threshold: 0.55 });
+    observer.observe(node);
+    return () => observer.disconnect();
   }, [value]);
-
-  const confettiPieces = Array.from({ length: 22 }, (_, index) => {
-    const style = {
-      '--x': `${8 + ((index * 19) % 84)}%`,
-      '--dx': `${((index % 7) - 3) * 18}px`,
-      '--delay': `${(index % 6) * 32}ms`,
-      '--rotate': `${(index * 37) % 180}deg`,
-      '--color': ['#ec4899', '#7c3aed', '#00e5a0', '#fff176'][index % 4],
-    } as CSSProperties;
-
-    return <span key={index} className="compatibility-confetti__piece" style={style} />;
-  });
 
   return (
     <div
-      ref={scoreRef}
-      className={`result-match-pill result-match-pill--animated${payoff === 'shake' ? ' result-match-pill--low-shake' : ''}`}
-      style={{ '--score-progress': `${displayValue}%` } as CSSProperties}
-      aria-label={`${value}% compatibility`}
+      ref={ref}
+      className="result-frequency"
+      style={{ '--frequency-progress': `${displayValue}%` } as CSSProperties}
+      aria-label={`${value}% frequency`}
     >
-      {payoff === 'confetti' && (
-        <span className="compatibility-confetti" aria-hidden="true">
-          {confettiPieces}
-        </span>
-      )}
-      <span className="compatibility-score-number">{displayValue}%</span>
-      <span className="compatibility-score-label">COMPATIBILITY</span>
+      <strong>{displayValue}%</strong>
+      <span>Frequency</span>
     </div>
   );
 }
@@ -131,25 +76,17 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
 
   useEffect(() => {
     setIsWatchingForRematch(true);
-    const timer = window.setTimeout(() => {
-      setIsWatchingForRematch(false);
-    }, REMATCH_WATCH_WINDOW_MS);
-
+    const timer = window.setTimeout(() => setIsWatchingForRematch(false), REMATCH_WATCH_WINDOW_MS);
     return () => window.clearTimeout(timer);
   }, [session.roomCode, session.playerId]);
 
-  // Poll room briefly on Result screen: if opponent restarts, transition both players immediately.
   const pollRoom = useCallback(async () => {
     try {
       const res = await api.pollRoom(session.roomCode, session.playerId, session.sessionId);
       if (res.error) {
-        if (res.status === 409) {
-          showToast(res.error);
-          setIsWatchingForRematch(false);
-        }
+        if (res.status === 409) setIsWatchingForRematch(false);
         return;
       }
-
       if (res.room && res.room.status === 'PLAYING' && res.room.roundNumber === 1 && !res.room.finalReport) {
         onPlayAgain(res.room);
       }
@@ -167,23 +104,18 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
         onPlayAgain(res.room);
         return;
       }
-      if (res.error) {
-        showToast(res.error);
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('Could not restart match. Try again.');
+      if (res.error) showToast(res.error);
+    } catch {
+      showToast('Could not restart. Try again.');
     } finally {
       setIsRestarting(false);
     }
   }
 
   const report = room.finalReport;
-  const isInterrupted = room.status === 'INTERRUPTED' || (report && report.isPartial);
-
-  const hostName = room.hostPlayerName || 'Player 1';
-  const guestName = room.guestPlayerName || 'Player 2';
-
+  const isInterrupted = room.status === 'INTERRUPTED' || Boolean(report?.isPartial);
+  const hostName = room.hostPlayerName || 'Player one';
+  const guestName = room.guestPlayerName || 'Player two';
   const matchPct = report
     ? report.matchPercentage
     : room.total > 0
@@ -192,26 +124,12 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
   const completed = report ? report.completedQuestions : room.total;
   const totalQuestions = report ? report.totalQuestions : room.totalRounds;
   const matches = room.matches;
-  const roundRecapItems = room.history || [];
-  const resultHighlights: Array<{ label: string; value: string }> = [];
+  const archetype = report?.overallVibe || (matchPct >= 75 ? 'The Quietly Connected Duo' : 'Beautifully Different');
+  const headline = report?.headline || 'One signal, two minds';
 
-  if (report?.strongestMatches?.[0]) {
-    resultHighlights.push({ label: 'Same pick', value: report.strongestMatches[0] });
-  }
-
-  if (report?.biggestDifferences?.[0]) {
-    resultHighlights.push({ label: 'Split pick', value: report.biggestDifferences[0] });
-  }
-
-  if (report?.conversationStarters?.[0]) {
-    resultHighlights.push({ label: 'Ask next', value: report.conversationStarters[0] });
-  } else if (report?.mostUnexpectedMatch) {
-    resultHighlights.push({ label: 'Surprise', value: report.mostUnexpectedMatch });
-  }
-
-  function showToast(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3200);
+  function showToast(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 3200);
   }
 
   async function handleShare() {
@@ -219,13 +137,9 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
     setIsGenerating(true);
     try {
       const shared = await shareResultCard(report, hostName, guestName);
-      if (shared) {
-        showToast('Shared successfully! ⚡');
-      } else {
-        handleCopy();
-      }
-    } catch (err) {
-      console.error(err);
+      if (shared) showToast('Result shared');
+      else handleCopy();
+    } catch {
       handleCopy();
     } finally {
       setIsGenerating(false);
@@ -233,151 +147,49 @@ export function Result({ session, room, onPlayAgain, onGoHome }: ResultProps) {
   }
 
   function handleCopy() {
-    const text = `⚡ THIS ⚡ THAT — Match Result ⚡\n${hostName} × ${guestName}\nScore: ${matchPct}% MATCH RATE (${matches}/${completed} matched)\nHeadline: "${report?.headline || 'Same Brain, Different Chaos'}"\nPlay now: ${window.location.origin}`;
-    navigator.clipboard.writeText(text);
-    showToast('Result copied to clipboard! 📋');
+    const text = `THIS OR THAT — ${hostName} × ${guestName}\nFrequency: ${matchPct}%\n${headline}\nPlay free: ${window.location.origin}`;
+    navigator.clipboard.writeText(text).catch(() => {});
+    showToast('Result copied');
   }
 
-  const resultActions = (
-    <div className="result-actions result-actions--under-card">
-      <button
-        className="btn btn--pink"
-        onClick={handlePlayAgain}
-        disabled={isRestarting}
-        id="play-again-btn"
-      >
-        {isRestarting ? 'Restarting...' : 'Play Again'}
-      </button>
-
-      <button
-        className="btn btn--primary btn--share"
-        onClick={handleShare}
-        disabled={isGenerating || !report}
-        id="share-result-btn"
-      >
-        {isGenerating ? 'Generating...' : 'Share'}
-      </button>
-
-      <button
-        className="btn btn--secondary"
-        onClick={onGoHome}
-        id="result-home-btn"
-      >
-        Home
-      </button>
-    </div>
-  );
   return (
-    <div className="app-wrapper">
-      <div className="screen result-screen-container result-screen-container--clean">
-        <div className={`result-badge ${isInterrupted || room.resultType === 'WIN_BY_DEFAULT' || room.status === 'ABANDONED' ? 'result-badge--interrupted' : 'result-badge--complete'}`}>
-          {room.status === 'ABANDONED' || room.completionReason === 'BOTH_DISCONNECTED'
-            ? 'Draw'
-            : room.resultType === 'WIN_BY_DEFAULT' || room.completionReason === 'PLAYER_DISCONNECTED' || room.completionReason === 'PLAYER_LEFT'
-            ? (room.winnerPlayerId === session.playerId ? 'You won' : 'Finished')
-            : isInterrupted
-            ? 'Ended'
-            : 'Complete'}
+    <main className="result-screen">
+      <header className="synq-topbar">
+        <div className="brand-lockup">
+          <span className="brand-mark">S</span>
+          <span>SYNQ</span>
         </div>
+        <span className="result-status">{isInterrupted ? 'Partial signal' : 'Signal complete'}</span>
+      </header>
 
-        {(room.resultType === 'WIN_BY_DEFAULT' || room.completionReason === 'PLAYER_DISCONNECTED' || room.completionReason === 'PLAYER_LEFT') && (
-          <div className={`interrupted-banner ${room.winnerPlayerId === session.playerId ? 'default-win-banner' : ''}`}>
-            <div className="interrupted-title">
-              {room.winnerPlayerId === session.playerId
-                ? `${room.loserName || 'Opponent'} left. You win.`
-                : room.loserPlayerId === session.playerId
-                ? `You left. ${room.winnerName || 'Opponent'} wins.`
-                : `${room.winnerName || 'Winner'} wins.`}
-            </div>
-            <div className="interrupted-text">
-              {completed}/{totalQuestions} rounds counted.
-            </div>
-          </div>
-        )}
-
-        {(room.status === 'ABANDONED' || room.completionReason === 'BOTH_DISCONNECTED') && (
-          <div className="interrupted-banner">
-            <div className="interrupted-title">Match abandoned</div>
-            <div className="interrupted-text">
-              {completed} answered rounds counted.
-            </div>
-          </div>
-        )}
-
-        {isInterrupted && !room.resultType && room.status !== 'ABANDONED' && (
-          <div className="interrupted-banner">
-            <div className="interrupted-title">
-              {room.leftBy === 'both'
-                ? 'Both players left'
-                : room.leftBy === session.role
-                ? 'You left early'
-                : 'Opponent left early'}
-            </div>
-            <div className="interrupted-text">
-              {completed}/{totalQuestions} rounds counted.
-            </div>
-          </div>
-        )}
-
-        <div className="result-dashboard result-dashboard--clean">
-          <div className="result-hero-card result-hero-card--wide result-hero-card--clean">
-            <div className="result-hero-visual">
-              <div className="result-mascot-container">
-                <TigerMascot
-                  mood={isInterrupted ? 'opponentLeft' : matchPct >= 80 ? 'resultHigh' : matchPct >= 50 ? 'resultMedium' : 'resultLow'}
-                  position="result"
-                  size="lg"
-                  showSpeech={false}
-                />
-              </div>
-              <AnimatedCompatibilityScore value={matchPct} />
-            </div>
-
-            <div className="result-hero-summary">
-              <div className="result-matchup-names">
-                {hostName} <span className="result-matchup-cross">⚡</span> {guestName}
-              </div>
-              <div className="result-headline">
-                {report?.headline || 'Same brain, different chaos'}
-              </div>
-              <div className="result-score-sub result-score-sub--compact">
-                <span><strong>{completed}</strong>/{totalQuestions} rounds</span>
-                <span><strong>{matches}</strong> matches</span>
-                <span><strong>{matchPct}%</strong> sync</span>
-              </div>
-              {roundRecapItems.length > 0 && (
-                <div className="result-round-recap-strip" aria-label="Round by round result recap">
-                  {roundRecapItems.map((round) => (
-                    <span
-                      key={round.roundNumber}
-                      className={`result-round-dot ${round.result === 'MATCH' ? 'result-round-dot--match' : 'result-round-dot--miss'}`}
-                      title={`Round ${round.roundNumber}: ${round.result === 'MATCH' ? 'Match' : 'No match'}`}
-                    >
-                      {round.roundNumber}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+      <section className="result-hero">
+        <AnimatedFrequency value={matchPct} />
+        <button type="button" className="primary-button result-play-again" onClick={handlePlayAgain} disabled={isRestarting}>
+          {isRestarting ? 'Restarting…' : 'Play again'}
+          {!isRestarting && <span aria-hidden="true">→</span>}
+        </button>
+        <h1>{headline}</h1>
+        <p className="result-archetype">{archetype}</p>
+        <div className="result-matchup">
+          <span>{hostName}</span>
+          <span aria-hidden="true">×</span>
+          <span>{guestName}</span>
         </div>
+      </section>
 
-        {resultHighlights.length > 0 && (
-          <div className="result-glance-grid" aria-label="Result highlights">
-            {resultHighlights.slice(0, 3).map((item) => (
-              <div className="result-glance-card" key={item.label}>
-                <span>{item.label}</span>
-                <strong>{item.value}</strong>
-              </div>
-            ))}
-          </div>
-        )}
+      <section className="result-stats" aria-label="Match statistics">
+        <div><strong>{matches}/{completed}</strong><span>Syncs</span></div>
+        <div><strong>{completed}/{totalQuestions}</strong><span>Rounds</span></div>
+      </section>
 
-        {resultActions}
-
-        {/* Toast feedback */}
-        {toast && <div className="toast-notification">{toast}</div>}
+      <div className="result-actions">
+        <button type="button" className="secondary-button" onClick={handleShare} disabled={isGenerating || !report}>
+          {isGenerating ? 'Preparing…' : 'Share result'}
+        </button>
+        <button type="button" className="text-button" onClick={onGoHome}>Home</button>
       </div>
-    </div>
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </main>
   );
 }

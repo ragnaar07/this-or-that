@@ -36,7 +36,7 @@ export const DIALOGUE_POOLS: Record<TigerMood, string[]> = {
     'Ready to test your telepathy? 🐯⚡',
     'Pick fast, no overthinking! 🐾',
     'Same brain or complete opposites? ✨',
-    'Kundali match ya mind-read sync? Dono try karo! 🪐✨',
+    'Mind-read sync ready? Trust your instincts! 🧠✨',
     'Trust your instincts... or don\'t 😂',
     '*yawns* ...any games happening? 🎮',
   ],

@@ -130,12 +130,13 @@ export const api = {
     deepPsychology = true,
     totalRounds = 20,
     gameMode = 'INDIA',
-    aiTone = 'fun'
+    aiTone = 'fun',
+    includeAdult = false
   ) {
     const sessionId = getClientSessionId();
     return request('/api/rooms', {
       method: 'POST',
-      body: JSON.stringify({ playerName, gender, deepPsychology, totalRounds, gameMode, aiTone, sessionId }),
+      body: JSON.stringify({ playerName, gender, deepPsychology, totalRounds, gameMode, aiTone, includeAdult, sessionId }),
     });
   },
 

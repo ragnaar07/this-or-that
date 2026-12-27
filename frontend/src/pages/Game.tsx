@@ -6,8 +6,6 @@ import { GameHeader } from '../components/GameHeader';
 import { Countdown } from '../components/Countdown';
 import { RevealScreen } from '../components/RevealScreen';
 import { SplitAnswerLayout } from '../components/SplitAnswerLayout';
-import { MindReadSplash } from '../components/MindReadSplash';
-import { DeepPsychologySplash } from '../components/DeepPsychologySplash';
 
 interface GameProps {
   session: PlayerSession;
@@ -19,7 +17,6 @@ interface GameProps {
 export function Game({ session, initialRoom, onGameFinish }: GameProps) {
   const [room, setRoom] = useState<RoomState>(initialRoom);
   const [myChoice, setMyChoice] = useState<string | null>(null);
-  const [myPrediction, setMyPrediction] = useState<string | null>(null);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [answerSubmitError, setAnswerSubmitError] = useState<string | null>(null);
   const [pollingConflictError, setPollingConflictError] = useState<string | null>(null);
@@ -29,23 +26,10 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
   const [autoAdvanceAttempt, setAutoAdvanceAttempt] = useState(0);
   const [autoAdvanceNotice, setAutoAdvanceNotice] = useState<string | null>(null);
   const [showRevealOverlay, setShowRevealOverlay] = useState(initialRoom.status === 'REVEALING');
-  const [showMindReadSplash, setShowMindReadSplash] = useState(false);
-  const [mindReadSplashSeenForRound, setMindReadSplashSeenForRound] = useState<number | null>(null);
-  const [showDeepPsychologySplash, setShowDeepPsychologySplash] = useState(false);
-  const [deepPsychologySplashSeenForRound, setDeepPsychologySplashSeenForRound] = useState<number | null>(null);
 
   // Track if we already requested next-round (host-only, prevent duplicate calls)
   const nextRoundRequested = useRef(false);
   const answerSubmitInFlight = useRef(false);
-
-  const opponentName = session.role === 'host'
-    ? (room.guestPlayerName || 'Opponent')
-    : room.hostPlayerName;
-
-  const isPredictionRound = room.currentRoundType === 'PREDICTION';
-  const isChaosRound = room.currentRoundType === 'CHAOS';
-  const isDoublePointsRound = room.currentRoundType === 'DOUBLE_POINTS';
-  const isDeepPsychologyRound = room.currentRoundType === 'DEEP_PSYCHOLOGY' || room.currentQuestion?.type === 'DEEP_PSYCHOLOGY';
 
   const applyRoomUpdate = useCallback((nextRoom: RoomState) => {
     setRoom((prev) => {
@@ -112,7 +96,6 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
   useEffect(() => {
     setRoom(initialRoom);
     setMyChoice(null);
-    setMyPrediction(null);
     setIsSubmittingAnswer(false);
     setAnswerSubmitError(null);
     setPollingConflictError(null);
@@ -128,7 +111,6 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
     if (room.roundNumber !== lastRoundNumber) {
       console.log(`[GAME] Round changed from ${lastRoundNumber} to ${room.roundNumber} (${room.currentRoundType})`);
       setMyChoice(null);
-      setMyPrediction(null);
       setIsSubmittingAnswer(false);
       setAnswerSubmitError(null);
       setShowRevealOverlay(false);
@@ -159,30 +141,6 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
 
     return () => window.clearTimeout(timer);
   }, [room.status, room.lastResult, room.roundNumber]);
-
-  // Trigger Mind Read Splash on entering a PREDICTION round
-  useEffect(() => {
-    if (
-      isPredictionRound &&
-      room.status === 'PLAYING' &&
-      room.roundNumber > 0 &&
-      mindReadSplashSeenForRound !== room.roundNumber
-    ) {
-      setShowMindReadSplash(true);
-    }
-  }, [isPredictionRound, room.status, room.roundNumber, mindReadSplashSeenForRound]);
-
-  // Trigger Deep Psychology Splash on entering a DEEP_PSYCHOLOGY round
-  useEffect(() => {
-    if (
-      isDeepPsychologyRound &&
-      room.status === 'PLAYING' &&
-      room.roundNumber > 0 &&
-      deepPsychologySplashSeenForRound !== room.roundNumber
-    ) {
-      setShowDeepPsychologySplash(true);
-    }
-  }, [isDeepPsychologyRound, room.status, room.roundNumber, deepPsychologySplashSeenForRound]);
 
   // Polling — 700ms sequential polling for near-realtime feel with monotonic version checking
   const pollRoom = useCallback(async () => {
@@ -219,7 +177,7 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
       room.status !== 'ABANDONED'
   );
 
-  // Host auto-advances after reveal period (2.5s for prediction reading)
+  // Host auto-advances after the reveal period.
   useEffect(() => {
     if (
       room.status === 'REVEALING' &&
@@ -230,7 +188,7 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
       nextRoundRequested.current = true;
       console.log(`[GAME:HOST] Round ${room.roundNumber}/${room.totalRounds} reveal active. Advancing...`);
 
-      const revealDelay = isPredictionRound ? 3000 : 2500;
+      const revealDelay = 2500;
       const retryDelay = Math.min(1000 * Math.pow(2, Math.max(0, autoAdvanceAttempt - 1)), 5000);
       const delay = autoAdvanceAttempt === 0 ? revealDelay : retryDelay;
       let cancelled = false;
@@ -280,7 +238,6 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
     room.status,
     room.roundNumber,
     room.totalRounds,
-    isPredictionRound,
     session.role,
     session.roomCode,
     session.playerId,
@@ -292,22 +249,13 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
   async function handleOptionClick(choice: string) {
     if (room.status !== 'PLAYING' || !room.currentQuestion || isLeaving || answerSubmitInFlight.current) return;
 
-    // In Prediction rounds: Step 1 = Predict opponent choice
-    if (isPredictionRound && myPrediction === null) {
-      setAnswerSubmitError(null);
-      setMyPrediction(choice);
-      console.log(`[GAME] Predicted for ${opponentName}: "${choice}"`);
-      return;
-    }
-
-    // Step 2 (or normal rounds): Select own choice
     if (myChoice !== null) return;
     const submittedRound = room.roundNumber;
     answerSubmitInFlight.current = true;
     setMyChoice(choice);
     setIsSubmittingAnswer(true);
     setAnswerSubmitError(null);
-    console.log(`[GAME] Selected own: "${choice}" (Prediction: "${myPrediction || 'none'}")`);
+    console.log(`[GAME] Selected: "${choice}"`);
 
     try {
       const res = await api.submitAnswer(
@@ -316,7 +264,7 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
         session.role,
         room.roundNumber,
         choice,
-        myPrediction ?? undefined,
+        undefined,
         session.sessionId
       );
 
@@ -393,23 +341,6 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
     ? q.format === 'QUICK' || (!q.scenario && (room.currentTimeLimit === 10 || q.timeLimit === 10))
     : false;
 
-  const roundBadge = q
-    ? isChaosRound
-      ? { label: 'Chaos', variant: 'chaos' }
-      : isPredictionRound
-      ? { label: 'Prediction', variant: 'prediction' }
-      : isDoublePointsRound
-      ? { label: '2x', variant: 'double' }
-      : q.type === 'EDGE'
-      ? { label: 'Truth', variant: 'edge' }
-      : q.type === 'FUNNY'
-      ? { label: 'Fun', variant: 'funny' }
-      : q.type === 'CURRENT' || q.isCurrent
-      ? { label: 'Current', variant: 'current' }
-      : isQuickRound
-      ? { label: 'Quick', variant: 'quick' }
-      : null
-    : null;
   const myRevealChoice = session.role === 'host' ? room.lastHostChoice : room.lastGuestChoice;
   const opponentRevealChoice = session.role === 'host' ? room.lastGuestChoice : room.lastHostChoice;
   const mismatchRevealChoices = isMismatchPreReveal
@@ -433,51 +364,27 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
       {showLeaveModal && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="leave-dialog-title">
           <div className="modal-card">
-            <div className="modal-title" id="leave-dialog-title">Leave game?</div>
-            <div className="modal-body">
-              Progress is saved.
-            </div>
+            <span className="modal-kicker">Current signal</span>
+            <h2 className="modal-title" id="leave-dialog-title">Leave this game?</h2>
+            <p className="modal-body">Your progress will be saved.</p>
             <div className="modal-actions">
               <button
-                className="btn btn--secondary"
+                className="secondary-button"
                 onClick={() => setShowLeaveModal(false)}
                 id="cancel-leave-btn"
               >
-                STAY
+                Stay
               </button>
               <button
-                className="btn btn--nomatch"
+                className="leave-confirm-button"
                 onClick={handleConfirmLeave}
                 id="confirm-leave-btn"
               >
-                LEAVE
+                Leave
               </button>
             </div>
           </div>
         </div>
-      )}
-
-      {/* Full-screen Mind Read Round Splash Overlay */}
-      {showMindReadSplash && (
-        <MindReadSplash
-          opponentName={opponentName}
-          roundNumber={room.roundNumber}
-          onComplete={() => {
-            setShowMindReadSplash(false);
-            setMindReadSplashSeenForRound(room.roundNumber);
-          }}
-        />
-      )}
-
-      {/* Full-screen Deep Psychology Round Splash Overlay */}
-      {showDeepPsychologySplash && (
-        <DeepPsychologySplash
-          roundNumber={room.roundNumber}
-          onComplete={() => {
-            setShowDeepPsychologySplash(false);
-            setDeepPsychologySplashSeenForRound(room.roundNumber);
-          }}
-        />
       )}
 
       {/* Full-screen reveal overlay */}
@@ -500,17 +407,9 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
       {/* Disconnect Grace Period Warning Overlay Banner */}
       {room.status === 'PLAYER_DISCONNECTED' && (
         <div className="synq-disconnect-grace-banner" role="alert">
-          <div className="synq-disconnect-grace-content">
-            <span className="synq-disconnect-pulse-dot" />
-            <div className="synq-disconnect-info">
-              <strong>⚠️ {room.disconnectedPlayerName || 'Opponent'} DISCONNECTED</strong>
-              <p>Waiting to reconnect.</p>
-            </div>
-            <div className="synq-disconnect-timer-badge">
-              <span className="synq-disconnect-timer-count">{room.disconnectGraceRemaining ?? 30}</span>
-              <span className="synq-disconnect-timer-unit">SEC</span>
-            </div>
-          </div>
+          <span className="synq-disconnect-pulse-dot" aria-hidden="true" />
+          <strong>{room.disconnectedPlayerName || 'Opponent'} disconnected</strong>
+          <span className="synq-disconnect-timer">{room.disconnectGraceRemaining ?? 30}s</span>
         </div>
       )}
 
@@ -561,26 +460,18 @@ export function Game({ session, initialRoom, onGameFinish }: GameProps) {
           <SplitAnswerLayout
             optionA={q.optionA}
             optionB={q.optionB}
+            question={q.question || q.scenario}
             roundLabel={`${room.roundNumber}/${room.totalRounds}`}
             category={q.category}
             scoreLabel={`${room.matches}/${room.total}`}
-            roundBadgeLabel={roundBadge?.label}
-            scenario={q.scenario}
+            scenario={q.question ? q.scenario : undefined}
             selectedChoice={myChoice}
             disabled={hasAnswered || isRevealing || isSubmittingAnswer || isGeneratingReport}
             dimUnselected={hasAnswered}
             revealChoices={mismatchRevealChoices}
             myRevealChoice={isMismatchPreReveal ? myRevealChoice : null}
             opponentRevealChoice={isMismatchPreReveal ? opponentRevealChoice : null}
-            isPredictionRound={isPredictionRound}
-            predictionStep={isPredictionRound ? (myPrediction === null ? 1 : 2) : undefined}
-            opponentName={opponentName}
             onSelect={(choice) => handleOptionClick(choice)}
-            predictionNotice={isPredictionRound && !hasAnswered && myPrediction !== null ? (
-              <div className="prediction-locked-pill">
-                ✓ Predicted for {opponentName}: <strong>{myPrediction}</strong>
-              </div>
-            ) : undefined}
             countdown={!isRevealing ? (
               <Countdown
                 deadline={room.roundDeadline}

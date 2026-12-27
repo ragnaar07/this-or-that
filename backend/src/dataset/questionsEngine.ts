@@ -761,39 +761,10 @@ export interface RoundConfig {
 }
 
 export function getRoundConfiguration(roundNumber: number, deepPsychology = true): RoundConfig {
-  if (roundNumber === 1) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 2) return { format: 'SITUATIONAL', type: 'SITUATIONAL', timeLimit: 16, roundType: 'NORMAL' };
-  if (roundNumber === 3) return { format: 'QUICK', type: 'FUNNY', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 4) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 5) return { format: 'SITUATIONAL', type: 'CURRENT', timeLimit: 16, roundType: 'NORMAL' };
-  if (roundNumber === 6) {
-    return deepPsychology
-      ? { format: 'SITUATIONAL', type: 'DEEP_PSYCHOLOGY', timeLimit: 18, roundType: 'DEEP_PSYCHOLOGY', isSpecial: true }
-      : { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  }
-  if (roundNumber === 7) return { format: 'SITUATIONAL', type: 'EDGE', timeLimit: 16, roundType: 'NORMAL' };
-  if (roundNumber === 8) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 9) return { format: 'SITUATIONAL', type: 'CHAOS', timeLimit: 16, roundType: 'CHAOS', isSpecial: true };
-  if (roundNumber === 10) return { format: 'SITUATIONAL', type: 'PREDICTION', timeLimit: 20, roundType: 'PREDICTION', isSpecial: true };
-  if (roundNumber === 11) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 12) return { format: 'SITUATIONAL', type: 'FUNNY', timeLimit: 16, roundType: 'NORMAL' };
-  if (roundNumber === 13) {
-    return deepPsychology
-      ? { format: 'SITUATIONAL', type: 'DEEP_PSYCHOLOGY', timeLimit: 18, roundType: 'DEEP_PSYCHOLOGY', isSpecial: true }
-      : { format: 'SITUATIONAL', type: 'EDGE', timeLimit: 16, roundType: 'NORMAL' };
-  }
-  if (roundNumber === 14) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 15) return { format: 'SITUATIONAL', type: 'DOUBLE_POINTS', timeLimit: 16, roundType: 'DOUBLE_POINTS', isSpecial: true };
-  if (roundNumber === 16) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber === 17) return { format: 'SITUATIONAL', type: 'CHAOS', timeLimit: 16, roundType: 'CHAOS', isSpecial: true };
-  if (roundNumber === 18) return { format: 'SITUATIONAL', type: 'PREDICTION', timeLimit: 20, roundType: 'PREDICTION', isSpecial: true };
-  if (roundNumber === 19) return { format: 'QUICK', type: 'QUICK', timeLimit: 10, roundType: 'NORMAL' };
-  if (roundNumber >= 20) return { format: 'SITUATIONAL', type: 'DOUBLE_POINTS', timeLimit: 16, roundType: 'DOUBLE_POINTS', isSpecial: true };
-
   const isEven = roundNumber % 2 === 0;
   return {
     format: isEven ? 'SITUATIONAL' : 'QUICK',
-    type: isEven ? 'SITUATIONAL' : 'QUICK',
+    type: isEven ? 'STANDARD' : 'QUICK',
     timeLimit: isEven ? 16 : 10,
     roundType: 'NORMAL',
   };

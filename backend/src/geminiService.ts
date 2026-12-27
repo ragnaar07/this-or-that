@@ -3,14 +3,15 @@
 // Intelligent Compatibility Analysis, Mind-Read Generation & Dynamic Insights
 // ============================================================
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
+import 'dotenv/config';
 import { RoundHistoryItem, FinalReport, Question } from './types';
 
 const API_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY || '';
-const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
+const genAI = API_KEY ? new GoogleGenAI({ apiKey: API_KEY }) : null;
 
 // Timeout helper to guarantee gameplay never hangs (>2.8s max)
-function withTimeout<T>(promise: Promise<T>, ms = 2800): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`Gemini request timed out after ${ms}ms`)), ms);
     promise
@@ -50,7 +51,7 @@ export async function enhanceFinalReportWithGemini(
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = 'gemini-3.5-flash-lite';
 
     // Format choices history summary for prompt, specially noting DEEP_PSYCHOLOGY and PREDICTION rounds
     const roundsSummary = history
@@ -93,16 +94,17 @@ Return ONLY a valid JSON object (no markdown fences, no extra text) with these e
   ]
 }`;
 
-    const generatePromise = model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
+    const generatePromise = genAI.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
         temperature: 0.8,
         responseMimeType: 'application/json',
       },
     });
 
     const result = await withTimeout(generatePromise, 2800);
-    const text = result.response.text();
+    const text = result.text;
     if (!text) return baseReport;
 
     const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
@@ -134,41 +136,51 @@ Return ONLY a valid JSON object (no markdown fences, no extra text) with these e
 }
 
 /**
- * Generate a dynamic Mind Read scenario using Gemini AI (with local fallback)
+ * Generate a fresh, general This or That question using Gemini AI.
  */
-export async function generateGeminiMindReadQuestion(
+export async function generateGeminiQuestion(
   hostName = 'Player 1',
   guestName = 'Player 2',
   hostGender = 'other',
-  guestGender = 'other'
+  guestGender = 'other',
+  includeAdult = false,
+  recentQuestions: string[] = []
 ): Promise<Partial<Question> | null> {
   if (!genAI || !isGeminiEnabled()) return null;
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const prompt = `Generate a spicy, hilarious Indian cultural "This or That" dilemma for a Mind Reading round between two friends:
+    const model = 'gemini-3.5-flash-lite';
+    const avoidText = recentQuestions.length > 0
+      ? `Avoid these recently used questions or close variations: ${recentQuestions.slice(-8).join(' | ')}`
+      : 'Use a fresh scenario that is not generic.';
+    const prompt = `Generate one ${includeAdult ? 'hot, wild, late-night, non-explicit' : 'funny, relatable'} Indian cultural "This or That" dilemma for two friends playing a live two-player game:
 - Player 1: "${hostName}" (${hostGender})
 - Player 2: "${guestName}" (${guestGender})
-The dilemma should test how well they know each other's secret instincts, guilty pleasures, social habits, or absurd Indian daily life choices.
+${avoidText}
+The question must have exactly two short, equally compelling choices.
+Do not use labels such as A or B.
+Keep it safe for a general audience unless 18+ mode is enabled.
+If 18+ mode is enabled, make it mature, flirtier, suggestive, and non-explicit.
 
 Return ONLY a valid JSON object:
 {
-  "scenario": "A vivid 1-sentence situation or dilemma (e.g. 'You find an unlabelled box in your friend's room. What do you do?')",
-  "optionA": "Short option 1 (2-6 words)",
-  "optionB": "Short option 2 (2-6 words)",
-  "category": "Mind Reading & Telepathy"
+  "scenario": "A vivid 1-sentence situation or dilemma",
+  "optionA": "Short option 1 (2-7 words)",
+  "optionB": "Short option 2 (2-7 words)",
+  "category": "${includeAdult ? '18+ & After Dark' : 'A short, relevant category label'}"
 }`;
 
-    const generatePromise = model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
+    const generatePromise = genAI.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
         temperature: 0.9,
         responseMimeType: 'application/json',
       },
     });
 
-    const result = await withTimeout(generatePromise, 1800);
-    const text = result.response.text();
+    const result = await withTimeout(generatePromise, 3000);
+    const text = result.text;
     if (!text) return null;
 
     const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
@@ -177,12 +189,12 @@ Return ONLY a valid JSON object:
         scenario: parsed.scenario || undefined,
         optionA: parsed.optionA,
         optionB: parsed.optionB,
-        category: parsed.category || 'Mind Reading & Telepathy',
+        category: includeAdult ? '18+ & After Dark' : parsed.category || 'Fresh Questions',
       };
     }
     return null;
   } catch (err: any) {
-    console.warn('[GEMINI AI MIND READ] Fallback to in-memory question:', err?.message || err);
+    console.warn('[GEMINI AI QUESTION] Fallback to local question:', err?.message || err);
     return null;
   }
 }

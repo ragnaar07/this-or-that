@@ -162,6 +162,7 @@ export interface Room {
   guestSessionId?: string | null;
   guestIpHash?: string | null;
   deepPsychology: boolean;
+  includeAdult?: boolean;
   status: RoomStatus;
   roundNumber: number;
   totalRounds: number; // default 20

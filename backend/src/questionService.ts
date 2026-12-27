@@ -13,7 +13,65 @@ import {
   RoundType,
 } from './types';
 import { getInstantQuestion, getRoundTypeForRound, getRoundConfiguration } from './dataset/questionsEngine';
-import { enhanceFinalReportWithGemini, generateGeminiMindReadQuestion } from './geminiService';
+import { enhanceFinalReportWithGemini, generateGeminiQuestion } from './geminiService';
+
+const ADULT_QUESTIONS = [
+  {
+    scenario: 'It is 1 AM and you are alone with someone you are really into.',
+    optionA: 'Turn the night into a slow-burn flirt',
+    optionB: 'Make the first bold move',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'A crush asks you to reveal your wild side.',
+    optionA: 'Give a dangerously tempting confession',
+    optionB: 'Make them guess every detail',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'You get one night to plan a private, no-rules date.',
+    optionA: 'Dim lights, slow music, close conversation',
+    optionB: 'Midnight drive, dancing, pure chaos',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'Someone whispers a tempting dare across the table.',
+    optionA: 'Accept it without hesitation',
+    optionB: 'Raise the stakes and make them sweat',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'The night is ending, but you get one final move.',
+    optionA: 'Pull them closer',
+    optionB: 'Leave them wanting more',
+    category: '18+ & After Dark',
+  },
+] as const;
+
+const GEMINI_ROUNDS = new Set([5, 10, 15]);
+
+type QuestionSource = 'adult' | 'gemini' | 'local';
+
+function getQuestionSource(roundNumber: number, includeAdult: boolean): QuestionSource {
+  if (includeAdult && roundNumber % 4 === 0) return 'adult';
+  if (GEMINI_ROUNDS.has(roundNumber)) return 'gemini';
+  return 'local';
+}
+
+function getAdultQuestion(roundNumber: number): Question {
+  const adultRoundIndex = Math.floor(roundNumber / 4) - 1;
+  const selected = ADULT_QUESTIONS[adultRoundIndex % ADULT_QUESTIONS.length];
+  return {
+    category: selected.category,
+    format: 'SITUATIONAL',
+    type: 'SITUATIONAL',
+    timeLimit: 16,
+    scenario: selected.scenario,
+    optionA: selected.optionA,
+    optionB: selected.optionB,
+    roundType: 'NORMAL',
+  };
+}
 
 function personalizeText(text: string, hostName: string, guestName: string): string {
   if (!text) return text;
@@ -34,27 +92,37 @@ export async function generateQuestion(
   guestName = 'Player 2',
   hostGender: 'male' | 'female' | 'other' = 'other',
   guestGender: 'male' | 'female' | 'other' = 'other',
-  deepPsychology = true
+  deepPsychology = true,
+  includeAdult = false
 ): Promise<Question> {
   const targetRoundType = roundType || getRoundTypeForRound(roundNumber, deepPsychology);
-  const baseQuestion = getInstantQuestion(recentQuestions, recentCategories, roundNumber, targetRoundType, gameMode);
+  const source = getQuestionSource(roundNumber, includeAdult);
+  const baseQuestion = source === 'adult'
+    ? getAdultQuestion(roundNumber)
+    : getInstantQuestion(recentQuestions, recentCategories, roundNumber, targetRoundType, gameMode);
 
-  // If this is a PREDICTION / Mind Read round, optionally enhance with Gemini AI if available
-  if (targetRoundType === 'PREDICTION') {
+  // Mix fresh Gemini questions into the local pool. Gemini failures use the local question.
+  if (source === 'gemini') {
     try {
-      const aiMindRead = await generateGeminiMindReadQuestion(hostName, guestName, hostGender, guestGender);
-      if (aiMindRead && aiMindRead.optionA && aiMindRead.optionB) {
+      const aiQuestion = await generateGeminiQuestion(
+        hostName,
+        guestName,
+        hostGender,
+        guestGender,
+        includeAdult,
+        recentQuestions
+      );
+      if (aiQuestion && aiQuestion.optionA && aiQuestion.optionB) {
         return {
           ...baseQuestion,
-          scenario: aiMindRead.scenario
-            ? personalizeText(aiMindRead.scenario, hostName, guestName)
+          scenario: aiQuestion.scenario
+            ? personalizeText(aiQuestion.scenario, hostName, guestName)
             : baseQuestion.scenario
             ? personalizeText(baseQuestion.scenario, hostName, guestName)
-            : `Can you predict what your partner will pick?`,
-          optionA: personalizeText(aiMindRead.optionA, hostName, guestName),
-          optionB: personalizeText(aiMindRead.optionB, hostName, guestName),
-          category: aiMindRead.category || baseQuestion.category || 'Mind Reading & Telepathy',
-          timeLimit: 20, // ample time for splash + 2-step prediction
+            : undefined,
+          optionA: personalizeText(aiQuestion.optionA, hostName, guestName),
+          optionB: personalizeText(aiQuestion.optionB, hostName, guestName),
+          category: aiQuestion.category || baseQuestion.category || 'Fresh Questions',
         };
       }
     } catch {

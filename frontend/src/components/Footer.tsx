@@ -6,15 +6,14 @@ import { useLanguage } from '../context/LanguageContext';
 interface FooterProps {
   onOpenHowToPlay?: () => void;
   onOpenAbout?: () => void;
-  onOpenKundali?: () => void;
   onShareApp?: () => void;
 }
 
-export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp }: FooterProps) {
+export function Footer({ onOpenHowToPlay, onOpenAbout, onShareApp }: FooterProps) {
   const { t, lang } = useLanguage();
   const shortDescription = lang === 'hi'
-    ? 'इंस्टिंक्ट मैचिंग और कुंडली सिंक.'
-    : 'Instinct matching and Kundali sync.';
+    ? 'दोस्तों के साथ तेज़ इंस्टिंक्ट मैचिंग.'
+    : 'Fast instinct matching with friends.';
   const [visitorCount, setVisitorCount] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('tt_visitor_count');
@@ -88,8 +87,10 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'SYNQ — Instincts & Astrological Compatibility',
-          text: lang === 'hi' ? 'मेरे साथ SYNQ खेलें और कुंडली मिलान चेक करें!' : 'Play THIS ⚡ THAT and check our Kundali compatibility on SYNQ!',
+          title: 'THIS OR THAT — Free Online Game',
+          text: lang === 'hi'
+            ? 'THIS OR THAT खेलें — दोस्तों या पार्टनर के साथ लाइव माइंड-मैचिंग!'
+            : 'Play THIS OR THAT — a free live mind-matching game for friends and couples!',
           url,
         });
         return;
@@ -140,16 +141,6 @@ export function Footer({ onOpenHowToPlay, onOpenAbout, onOpenKundali, onShareApp
             id="pro-footer-about"
           >
             {t.navAboutUs}
-          </button>
-        )}
-        {onOpenKundali && (
-          <button
-            type="button"
-            className="pro-link-btn"
-            onClick={onOpenKundali}
-            id="pro-footer-kundali"
-          >
-            {t.kundaliTitle}
           </button>
         )}
         <button

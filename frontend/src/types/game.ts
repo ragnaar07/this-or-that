@@ -129,6 +129,7 @@ export interface RoomState {
   guestPlayerName: string | null;
   guestGender?: Gender;
   deepPsychology?: boolean;
+  includeAdult?: boolean;
   status: RoomStatus;
   roundNumber: number;
   totalRounds: number;

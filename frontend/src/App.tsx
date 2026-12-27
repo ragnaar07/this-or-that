@@ -15,7 +15,7 @@ export default function App() {
   const [screen, setScreen] = useState<AppScreen>('HOME');
   const [session, setSession] = useState<PlayerSession | null>(null);
   const [roomState, setRoomState] = useState<RoomState | null>(null);
-  const showNavBar = !(['HOME', 'GAME'] as AppScreen[]).includes(screen);
+  const showNavBar = (['ABOUT', 'HOW_TO_PLAY'] as AppScreen[]).includes(screen);
 
   // Active game session & result persistence: recover active match or result on refresh
   useEffect(() => {

@@ -26,7 +26,6 @@ import {
 } from './store';
 import {
   getIpHash,
-  checkSameRoomIpCollision,
   checkRateLimit,
   registerPlayerPresence,
   handleHeartbeat,
@@ -38,7 +37,7 @@ import {
   checkInactivityAndFinalize,
   cleanupTransientPresenceState,
 } from './presenceService';
-import { Room, Answer, RoundHistoryItem, RoundType, QuestionType, QuestionFormat, Question, FinalReport } from './types';
+import { Room, Answer, RoundHistoryItem, RoundType, QuestionFormat, Question, FinalReport } from './types';
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '5000', 10);
@@ -187,24 +186,6 @@ app.get('/api/ai/status', (_req: Request, res: Response) => {
   });
 });
 
-// POST /api/kundali-milan — Compute Kundali compatibility
-app.post('/api/kundali-milan', (req: Request, res: Response) => {
-  try {
-    const { person1, person2 } = req.body ?? {};
-    if (!person1 || !person2 || !person1.dob || !person2.dob) {
-      return res.status(400).json({ error: 'Missing birth details for person 1 or person 2.' });
-    }
-    // Success response
-    return res.json({
-      success: true,
-      timestamp: Date.now(),
-    });
-  } catch (err) {
-    console.error('[KUNDALI API ERROR]', err);
-    return res.status(500).json({ error: 'Internal server error calculating Kundali Milan.' });
-  }
-});
-
 // ============================================================
 // Presence & Heartbeat API Endpoints
 // ============================================================
@@ -309,6 +290,7 @@ app.post('/api/rooms', (req: Request, res: Response) => {
     const rawGender = req.body?.gender;
     const hostGender = (['male', 'female', 'other'].includes(rawGender) ? rawGender : 'other') as 'male' | 'female' | 'other';
     const deepPsychology = req.body?.deepPsychology !== false;
+    const includeAdult = req.body?.includeAdult === true;
     const totalRounds = typeof req.body?.totalRounds === 'number' && req.body.totalRounds > 0
       ? Math.min(req.body.totalRounds, 50)
       : DEFAULT_TOTAL_ROUNDS;
@@ -341,6 +323,7 @@ app.post('/api/rooms', (req: Request, res: Response) => {
       guestSessionId: null,
       guestIpHash: null,
       deepPsychology,
+      includeAdult,
       status: 'WAITING',
       roundNumber: 0,
       totalRounds,
@@ -419,12 +402,6 @@ app.post('/api/rooms/:code/join', async (req: Request, res: Response) => {
       return res.status(409).json({ error: 'THAT ROOM IS ALREADY FULL.' });
     }
 
-    // 1 Active Player Per IP in the SAME Room Anti-Abuse Check
-    const ipCheck = checkSameRoomIpCollision(code, ipHash);
-    if (!ipCheck.allowed) {
-      return res.status(409).json({ error: ipCheck.error });
-    }
-
     const rawName = (req.body?.playerName as string | undefined)?.trim();
     const playerName = rawName && rawName.length > 0 ? rawName.slice(0, 20) : 'Player 2';
     const rawGender = req.body?.gender;
@@ -444,7 +421,8 @@ app.post('/api/rooms/:code/join', async (req: Request, res: Response) => {
       playerName,
       room.hostGender || 'other',
       guestGender,
-      room.deepPsychology !== false
+      room.deepPsychology !== false,
+      room.includeAdult === true
     );
     const now = Date.now();
     const timeLimit = question.timeLimit || (question.format === 'QUICK' ? 10 : 16);
@@ -770,7 +748,8 @@ app.post('/api/rooms/:code/restart', async (req: Request, res: Response) => {
         room.guestPlayerName || 'Player 2',
         room.hostGender || 'other',
         room.guestGender || 'other',
-        room.deepPsychology !== false
+        room.deepPsychology !== false,
+        room.includeAdult === true
       );
       const timeLimit = question.timeLimit || (question.format === 'QUICK' ? 10 : 16);
       const durationMs = timeLimit * 1000;
@@ -979,7 +958,8 @@ function generateNextRoundQuestion(room: Room, nextRound: number, nextRoundType:
     room.guestPlayerName || 'Player 2',
     room.hostGender || 'other',
     room.guestGender || 'other',
-    room.deepPsychology !== false
+    room.deepPsychology !== false,
+    room.includeAdult === true
   );
 }
 
@@ -1074,10 +1054,9 @@ function resolveRound(code: string): Room | null {
   }
 
   // Scoring
-  const roundType = current.currentRoundType;
   let pointsAwarded = 0;
   if (isMatch) {
-    pointsAwarded = roundType === 'DOUBLE_POINTS' ? 2 : 1;
+    pointsAwarded = 1;
   }
 
   const newMatches = current.matches + (isMatch ? 1 : 0);
@@ -1096,7 +1075,7 @@ function resolveRound(code: string): Room | null {
   const liveReaction = generateLiveReaction(
     isMatch,
     newStreak,
-    roundType,
+    'NORMAL',
     hostPredResult === 'CORRECT',
     guestPredResult === 'CORRECT'
   );
@@ -1107,11 +1086,11 @@ function resolveRound(code: string): Room | null {
     scenario: current.currentQuestion?.scenario,
     category: current.currentQuestion?.category || 'General',
     format: current.currentQuestion?.format || current.currentQuestionFormat,
-    questionType: current.currentQuestion?.type || (roundType as QuestionType),
+    questionType: current.currentQuestion?.type || 'NORMAL',
     timeLimit: current.currentTimeLimit || (current.currentQuestion?.format === 'QUICK' ? 10 : 16),
     optionA: current.currentQuestion?.optionA || '',
     optionB: current.currentQuestion?.optionB || '',
-    roundType,
+    roundType: 'NORMAL',
     hostChoice,
     guestChoice,
     hostPrediction: hostPred,
@@ -1143,7 +1122,7 @@ function resolveRound(code: string): Room | null {
     updatedAt: Date.now(),
   };
 
-  console.log(`[EVALUATION] Room ${code} R${current.roundNumber} (${roundType}): ${updated.lastResult} | Reaction: "${liveReaction}" | Score: ${newScore}`);
+  console.log(`[EVALUATION] Room ${code} R${current.roundNumber} (NORMAL): ${updated.lastResult} | Reaction: "${liveReaction}" | Score: ${newScore}`);
 
   setRoom(updated);
   prefetchNextRoundQuestion(updated);
@@ -1388,6 +1367,7 @@ function sanitizeRoom(room: Room) {
     guestPlayerName: room.guestPlayerName,
     guestGender: room.guestGender || 'other',
     deepPsychology: room.deepPsychology !== false,
+    includeAdult: room.includeAdult === true,
     status: room.status,
     roundNumber: room.roundNumber,
     totalRounds: room.totalRounds,

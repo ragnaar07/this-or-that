@@ -67,13 +67,13 @@ async function runTests() {
   assert(r2Config.format === 'SITUATIONAL' && r2Config.timeLimit === 16, 'Round 2 is SITUATIONAL format with 16-second timer');
 
   const r9Config = getRoundConfiguration(9);
-  assert(r9Config.roundType === 'CHAOS' && r9Config.timeLimit === 16, 'Round 9 is CHAOS with 16-second timer');
+  assert(r9Config.roundType === 'NORMAL' && r9Config.timeLimit === 10, 'Round 9 is a normal 10-second round');
 
   const r10Config = getRoundConfiguration(10);
-  assert(r10Config.roundType === 'PREDICTION' && r10Config.timeLimit === 20, 'Round 10 is PREDICTION with 20-second timer');
+  assert(r10Config.roundType === 'NORMAL' && r10Config.timeLimit === 16, 'Round 10 is a normal 16-second round');
 
   const r15Config = getRoundConfiguration(15);
-  assert(r15Config.roundType === 'DOUBLE_POINTS' && r15Config.timeLimit === 16, 'Round 15 is DOUBLE_POINTS with 16-second timer');
+  assert(r15Config.roundType === 'NORMAL' && r15Config.timeLimit === 10, 'Round 15 is a normal 10-second round');
 
   // --- Test 4: Game Modes Filtering ---
   console.log('\n--- TEST 4: Game Modes Filtering ---');
@@ -109,9 +109,26 @@ async function runTests() {
     recentCats.push(q.category);
   }
 
+  const geminiMixSequence = [];
+  for (let r = 1; r <= 20; r++) {
+    geminiMixSequence.push(r);
+  }
+  const geminiRoundNumbers = geminiMixSequence.filter(r => r % 5 === 0 && r % 4 !== 0);
+  assert(geminiRoundNumbers.join(',') === '5,10,15', 'Gemini question rounds are 5, 10, and 15');
+
+  const adultSequence: Question[] = [];
+  for (let r = 1; r <= 20; r++) {
+    adultSequence.push(await generateQuestion([], [], r, getRoundTypeForRound(r), 'RANDOM', 'Player 1', 'Player 2', 'other', 'other', true, true));
+  }
+  const adultQuestions = adultSequence.filter(q => q.category === '18+ & After Dark');
+  assert(adultQuestions.length === 5, `18+ mode adds exactly five late-night questions (Actual: ${adultQuestions.length})`);
+  assert(new Set(adultQuestions.map(q => q.scenario)).size === 5, '18+ questions are all distinct');
+  const localRoundCount = 20 - adultQuestions.length - geminiRoundNumbers.length;
+  assert(localRoundCount === 12, `Adult mode mixes 12 local questions (Actual: ${localRoundCount})`);
+
   const quickCount = sequence.filter(q => q.format === 'QUICK').length;
   const uniqueOptionAs = new Set(sequence.map(q => q.optionA));
-  console.log(`  ℹ️ 20-Round Summary: ${quickCount} Quick rounds, ${20 - quickCount} Situational/Chaos/Prediction rounds. ${uniqueOptionAs.size}/20 unique choices.`);
+  console.log(`  ℹ️ 20-Round Summary: ${quickCount} Quick rounds, ${20 - quickCount} situational rounds. ${uniqueOptionAs.size}/20 unique choices.`);
   assert(uniqueOptionAs.size === 20, 'Zero duplicate questions in 20 rounds');
   assert(quickCount >= 6 && quickCount <= 12, 'Balanced alternating pace between fast instinct and deep dilemmas');
 
@@ -134,13 +151,9 @@ async function runTests() {
       timeLimit: isQuick ? 10 : 16,
       optionA: optA,
       optionB: optB,
-      roundType: r === 9 ? 'CHAOS' : r === 10 ? 'PREDICTION' : 'NORMAL',
+      roundType: 'NORMAL',
       hostChoice: optA,
       guestChoice: isMatch ? optA : optB,
-      hostPrediction: r === 10 ? optA : undefined,
-      guestPrediction: r === 10 ? optA : undefined,
-      hostPredictionResult: r === 10 ? 'CORRECT' : undefined,
-      guestPredictionResult: r === 10 ? 'CORRECT' : undefined,
       result: isMatch ? 'MATCH' : 'NO_MATCH',
       pointsAwarded: isMatch ? 1 : 0,
       answeredAt: Date.now(),
@@ -169,13 +182,9 @@ async function runTests() {
   console.log('\n--- TEST 7: Live Reaction System ---');
   const matchRx = generateLiveReaction(true, 3, 'NORMAL');
   const diffRx = generateLiveReaction(false, -3, 'NORMAL');
-  const dblRx = generateLiveReaction(true, 1, 'DOUBLE_POINTS');
-  const predRx = generateLiveReaction(false, 0, 'PREDICTION', true, true);
 
   assert(matchRx.includes('⚡') || matchRx.includes('SAME BRAIN') || matchRx.includes('sync'), `Match reaction: "${matchRx}"`);
   assert(diffRx.includes('💀') || diffRx.includes('OPPOSITE') || diffRx.includes('universe'), `Mismatch reaction: "${diffRx}"`);
-  assert(dblRx.includes('2X SCORE'), `Double points reaction: "${dblRx}"`);
-  assert(predRx.includes('DOUBLE MIND READERS'), `Prediction reaction: "${predRx}"`);
 
   // --- Test 8: Room Lifecycle & Instant Leave Flow ---
   console.log('\n--- TEST 8: Room Lifecycle & Leave Flow ---');

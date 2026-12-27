@@ -126,23 +126,6 @@ export function cleanupTransientPresenceState(now = Date.now()): {
   return { removedPresences, removedRateLimits };
 }
 
-// ---- Anti-Abuse: One Player Per IP Per Room ----
-
-export function checkSameRoomIpCollision(roomCode: string, ipHash: string): { allowed: boolean; error?: string } {
-  const room = getRoom(roomCode);
-  if (!room) return { allowed: true };
-
-  // Check if host in this exact room has the same IP hash
-  if (room.hostIpHash && room.hostIpHash === ipHash) {
-    return {
-      allowed: false,
-      error: 'Ek device/network se already ek player game mein hai.',
-    };
-  }
-
-  return { allowed: true };
-}
-
 // ---- Presence Registration & Updates ----
 
 export function registerPlayerPresence(

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /*?code=
+
+Sitemap: https://this-or-that-three-psi.vercel.app/sitemap.xml

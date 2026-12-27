@@ -20,7 +20,6 @@ export function SplitAnswerMock() {
           roundLabel="1/20"
           category="INDIAN EVERYDAY LIFE"
           scoreLabel="7/12"
-          roundBadgeLabel="Quick"
           selectedChoice={null}
           disabled={false}
           onSelect={() => undefined}
