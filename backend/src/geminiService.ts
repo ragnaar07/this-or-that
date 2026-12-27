@@ -161,10 +161,11 @@ The question must have exactly two short, equally compelling choices.
 Do not use labels such as A or B.
 Keep it safe for a general audience unless 18+ mode is enabled.
 If 18+ mode is enabled, make it mature, flirtier, suggestive, and non-explicit.
+Keep the scenario to one short line (60 characters or fewer) and each option to 2-7 words.
 
 Return ONLY a valid JSON object:
 {
-  "scenario": "A vivid 1-sentence situation or dilemma",
+  "scenario": "A short, vivid one-line situation (60 characters or fewer)",
   "optionA": "Short option 1 (2-7 words)",
   "optionB": "Short option 2 (2-7 words)",
   "category": "${includeAdult ? '18+ & After Dark' : 'A short, relevant category label'}"
@@ -185,6 +186,20 @@ Return ONLY a valid JSON object:
 
     const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
     if (parsed.optionA && parsed.optionB) {
+      const scenario = String(parsed.scenario || '').toLowerCase();
+      const optionA = String(parsed.optionA);
+      const optionB = String(parsed.optionB);
+      const isTooLong =
+        scenario.length > 60 ||
+        /[\r\n]/.test(parsed.scenario || '') ||
+        optionA.trim().split(/\s+/).length > 7 ||
+        optionB.trim().split(/\s+/).length > 7;
+
+      if (isTooLong) {
+        console.warn('[GEMINI AI QUESTION] Rejected oversized question');
+        return null;
+      }
+
       return {
         scenario: parsed.scenario || undefined,
         optionA: parsed.optionA,
