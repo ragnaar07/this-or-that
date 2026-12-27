@@ -187,6 +187,13 @@ export function Home({ onEnterGame, onEnterLobby, onOpenAbout, onOpenHowToPlay }
       </header>
 
       <section className={`home-hero home-hero--${flow}`} aria-label="SYNQ game">
+        <div className="seo-home-copy">
+          <h1>THIS OR THAT — Free Online Game for Friends & Couples</h1>
+          <p>
+            Play live This or That questions with a friend or partner. Create a private room,
+            answer the same choices, and see how closely your minds match.
+          </p>
+        </div>
         {flow === 'entry' && (
           <div className="home-hero__copy">
             <h1 className="home-game-title">
