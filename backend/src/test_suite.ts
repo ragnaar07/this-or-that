@@ -117,14 +117,17 @@ async function runTests() {
   assert(geminiRoundNumbers.join(',') === '5,10,15', 'Gemini question rounds are 5, 10, and 15');
 
   const adultSequence: Question[] = [];
+  const adultRecentQuestions: string[] = [];
   for (let r = 1; r <= 20; r++) {
-    adultSequence.push(await generateQuestion([], [], r, getRoundTypeForRound(r), 'RANDOM', 'Player 1', 'Player 2', 'other', 'other', true, true));
+    const q = await generateQuestion(adultRecentQuestions, [], r, getRoundTypeForRound(r), 'RANDOM', 'Player 1', 'Player 2', 'other', 'other', true, true);
+    adultSequence.push(q);
+    adultRecentQuestions.push(q.optionA);
   }
   const adultQuestions = adultSequence.filter(q => q.category === '18+ & After Dark');
-  assert(adultQuestions.length === 5, `18+ mode adds exactly five late-night questions (Actual: ${adultQuestions.length})`);
-  assert(new Set(adultQuestions.map(q => q.scenario)).size === 5, '18+ questions are all distinct');
-  const localRoundCount = 20 - adultQuestions.length - geminiRoundNumbers.length;
-  assert(localRoundCount === 12, `Adult mode mixes 12 local questions (Actual: ${localRoundCount})`);
+  assert(adultQuestions.length === 20, `18+ mode contains only adult or hot-take questions (Actual: ${adultQuestions.length})`);
+  assert(new Set(adultQuestions.map(q => q.scenario)).size === 20, '18+ questions are not repeated');
+  assert(adultQuestions.every(q => (q.scenario?.length || 0) <= 60), '18+ scenarios fit on one short line');
+  assert(adultQuestions.every(q => q.optionA.trim().split(/\s+/).length <= 7 && q.optionB.trim().split(/\s+/).length <= 7), '18+ options stay short');
 
   const quickCount = sequence.filter(q => q.format === 'QUICK').length;
   const uniqueOptionAs = new Set(sequence.map(q => q.optionA));

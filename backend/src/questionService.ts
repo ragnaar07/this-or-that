@@ -17,7 +17,7 @@ import { enhanceFinalReportWithGemini, generateGeminiQuestion } from './geminiSe
 
 const ADULT_QUESTIONS = [
   {
-    scenario: 'It is 1 AM and you are alone with someone you are really into.',
+    scenario: 'At 1 AM, you are alone with someone you really like.',
     optionA: 'Turn the night into a slow-burn flirt',
     optionB: 'Make the first bold move',
     category: '18+ & After Dark',
@@ -46,6 +46,96 @@ const ADULT_QUESTIONS = [
     optionB: 'Leave them wanting more',
     category: '18+ & After Dark',
   },
+  {
+    scenario: 'A dare arrives just as the room gets quiet.',
+    optionA: 'Take the dare',
+    optionB: 'Make them beg for it',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'You have one night and no awkward questions.',
+    optionA: 'Plan a secret rooftop date',
+    optionB: 'Follow the spark anywhere',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'A crush sends a dangerously tempting message.',
+    optionA: 'Reply with a bold confession',
+    optionB: 'Tease them all night',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'The music stops and the tension stays.',
+    optionA: 'Close the distance',
+    optionB: 'Keep them guessing',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'You get one chance to rewrite your first move.',
+    optionA: 'Flirt without apology',
+    optionB: 'Play it cool and mysterious',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'A late-night drive has no set destination.',
+    optionA: 'Pick a secret spot',
+    optionB: 'Let the night decide',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'Someone offers a dare with a risky twist.',
+    optionA: 'Accept it instantly',
+    optionB: 'Raise the stakes',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'You catch your crush staring across the room.',
+    optionA: 'Walk over and flirt',
+    optionB: 'Hold their gaze longer',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'A private party is about to turn wild.',
+    optionA: 'Lead the mischief',
+    optionB: 'Watch and choose your moment',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'You are asked to reveal your secret fantasy.',
+    optionA: 'Tell them everything',
+    optionB: 'Give only one clue',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'The elevator stops between two floors.',
+    optionA: 'Turn it into a moment',
+    optionB: 'Keep it strictly innocent',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'A crush challenges you to a late-night game.',
+    optionA: 'Play for a bold prize',
+    optionB: 'Set a tempting penalty',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'The last song starts and you are still apart.',
+    optionA: 'Pull them onto the dance floor',
+    optionB: 'Wait for them to make the move',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'You get one text to make your move.',
+    optionA: 'Send something dangerously honest',
+    optionB: 'Send a message that teases',
+    category: '18+ & After Dark',
+  },
+  {
+    scenario: 'The night ends with an unfinished conversation.',
+    optionA: 'Stay and finish it',
+    optionB: 'Leave them wanting the sequel',
+    category: '18+ & After Dark',
+  },
 ] as const;
 
 const GEMINI_ROUNDS = new Set([5, 10, 15]);
@@ -53,14 +143,19 @@ const GEMINI_ROUNDS = new Set([5, 10, 15]);
 type QuestionSource = 'adult' | 'gemini' | 'local';
 
 function getQuestionSource(roundNumber: number, includeAdult: boolean): QuestionSource {
-  if (includeAdult && roundNumber % 4 === 0) return 'adult';
+  if (includeAdult) return Math.random() < 0.25 ? 'adult' : 'gemini';
   if (GEMINI_ROUNDS.has(roundNumber)) return 'gemini';
   return 'local';
 }
 
-function getAdultQuestion(roundNumber: number): Question {
-  const adultRoundIndex = Math.floor(roundNumber / 4) - 1;
-  const selected = ADULT_QUESTIONS[adultRoundIndex % ADULT_QUESTIONS.length];
+function getAdultQuestion(recentQuestions: string[]): Question {
+  const recentSignatures = new Set(recentQuestions.map(text => text.toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const freshQuestions = ADULT_QUESTIONS.filter(question =>
+    !recentSignatures.has(question.optionA.toLowerCase().replace(/[^a-z0-9]/g, '')) &&
+    !recentSignatures.has(question.optionB.toLowerCase().replace(/[^a-z0-9]/g, ''))
+  );
+  const pool = freshQuestions.length > 0 ? freshQuestions : ADULT_QUESTIONS;
+  const selected = pool[Math.floor(Math.random() * pool.length)];
   return {
     category: selected.category,
     format: 'SITUATIONAL',
@@ -97,8 +192,8 @@ export async function generateQuestion(
 ): Promise<Question> {
   const targetRoundType = roundType || getRoundTypeForRound(roundNumber, deepPsychology);
   const source = getQuestionSource(roundNumber, includeAdult);
-  const baseQuestion = source === 'adult'
-    ? getAdultQuestion(roundNumber)
+  let baseQuestion = source === 'adult' || includeAdult
+    ? getAdultQuestion(recentQuestions)
     : getInstantQuestion(recentQuestions, recentCategories, roundNumber, targetRoundType, gameMode);
 
   // Mix fresh Gemini questions into the local pool. Gemini failures use the local question.
@@ -126,7 +221,11 @@ export async function generateQuestion(
         };
       }
     } catch {
-      // Graceful fallback to base instant question
+      // Graceful fallback to the base question
+    }
+
+    if (includeAdult) {
+      baseQuestion = getAdultQuestion(recentQuestions);
     }
   }
 
